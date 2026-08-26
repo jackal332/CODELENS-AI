@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: code_review
+      POSTGRES_USER: code_review
+      POSTGRES_PASSWORD: code_review
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U code_review"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ai-service:
+    build: ./ai-service
+    environment:
+      AI_SERVICE_TOKEN: change-me-internal-shared-secret
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_API_BASE: ${LLM_API_BASE:-https://api.openai.com/v1}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+    ports:
+      - "8000:8000"
+
+  backend:
+    build: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/code_review
+      SPRING_DATASOURCE_USERNAME: code_review
+      SPRING_DATASOURCE_PASSWORD: code_review
+      APP_JWT_SECRET: change-me-to-a-64-char-random-string-for-local-dev-only-xxxx
+      APP_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
+      APP_AI_BASE_URL: http://ai-service:8000
+      APP_AI_SHARED_SECRET: change-me-internal-shared-secret
+      APP_GITHUB_CLIENT_ID: ${GITHUB_OAUTH_CLIENT_ID:-}
+      APP_GITHUB_CLIENT_SECRET: ${GITHUB_OAUTH_CLIENT_SECRET:-}
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:

@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: review-platform
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/code_review}
+    username: ${SPRING_DATASOURCE_USERNAME:code_review}
+    password: ${SPRING_DATASOURCE_PASSWORD:code_review}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+
+server:
+  port: 8080
+
+app:
+  jwt:
+    secret: ${APP_JWT_SECRET:change-me-to-a-64-char-random-string-for-local-dev-only-xxxx}
+    access-ttl: 24h
+    refresh-ttl: 7d
+  encryption:
+    key: ${APP_ENCRYPTION_KEY:0123456789abcdef0123456789abcdef}
+  ai:
+    base-url: ${APP_AI_BASE_URL:http://localhost:8000}
+    shared-secret: ${APP_AI_SHARED_SECRET:change-me-internal-shared-secret}
+    timeout: 30s
+    circuit-failures: 3
+    cooldown: 5m
+  github:
+    api-base: https://api.github.com
+    client-id: ${APP_GITHUB_CLIENT_ID:}
+    client-secret: ${APP_GITHUB_CLIENT_SECRET:}
+    oauth-redirect: ${APP_GITHUB_OAUTH_REDIRECT:http://localhost:8080/api/auth/oauth/github/callback}
+  review:
+    default-pass-threshold: 80
+    default-block-threshold: 50
+    default-confidence-threshold: 0.6
+    max-ai-files: 60
+    max-ai-lines: 3000
+  seed:
+    admin-email: admin@codebuddies.dev
+    admin-password: ChangeMe!Admin1
+
+logging:
+  level:
+    com.codebuddies.review: INFO

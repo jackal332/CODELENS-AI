@@ -1,0 +1,16 @@
+target/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.env
+*.log
+__pycache__/
+.venv/
+venv/
+*.pyc
+.pytest_cache/
+ai-service/.venv/
+backend/.mvn/wrapper/maven-wrapper.jar
+!backend/.mvn/wrapper/maven-wrapper.properties
