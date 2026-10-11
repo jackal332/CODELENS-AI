@@ -1,0 +1,58 @@
+<section>
+  <header class="head">
+    <div>
+      <h1 i18n>Analytics</h1>
+      <p class="muted" i18n>
+        {{ auth.hasRole('ADMIN') ? 'Organization-scoped trends' : 'Team-scoped trends' }}
+      </p>
+    </div>
+    <button mat-stroked-button (click)="toggleCompare()" i18n>
+      {{ compare ? 'Hide comparison' : 'This period vs last period' }}
+    </button>
+  </header>
+
+  <div class="filters">
+    <mat-button-toggle-group [value]="range.value" (change)="range.setValue($event.value)">
+      <mat-button-toggle [value]="7">7d</mat-button-toggle>
+      <mat-button-toggle [value]="30">30d</mat-button-toggle>
+      <mat-button-toggle [value]="90">90d</mat-button-toggle>
+    </mat-button-toggle-group>
+    <mat-form-field appearance="outline">
+      <mat-label i18n>Repository</mat-label>
+      <mat-select [formControl]="repoId">
+        <mat-option value="" i18n>All</mat-option>
+        @for (r of repositories; track r.id) {
+          <mat-option [value]="r.id">{{ r.fullName }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  @if (loading) {
+    <app-skeleton-loader [count]="6" />
+  } @else {
+    <div class="grid">
+      <div class="panel">
+        <h2 i18n>Code quality trend</h2>
+        @if (qualityChart.labels?.length) {
+          <canvas baseChart [data]="qualityChart" [options]="options" type="line"></canvas>
+        } @else {
+          <app-empty-state title="No quality data" message="Trends appear after reviews complete." />
+        }
+      </div>
+      <div class="panel">
+        <h2 i18n>Issue frequency</h2>
+        <canvas baseChart [data]="issueChart" [options]="options" type="bar"></canvas>
+      </div>
+      <div class="panel wide">
+        <h2 i18n>Review turnaround vs target</h2>
+        <canvas baseChart [data]="turnaroundChart" [options]="options" type="line"></canvas>
+      </div>
+    </div>
+    <div class="links">
+      @for (r of repositories.slice(0, 5); track r.id) {
+        <a mat-button [routerLink]="['/analytics/repository', r.id]">{{ r.fullName }}</a>
+      }
+    </div>
+  }
+</section>

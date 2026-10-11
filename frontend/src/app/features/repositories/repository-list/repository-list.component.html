@@ -1,0 +1,71 @@
+<section>
+  <header class="head">
+    <div>
+      <h1 i18n>Repositories</h1>
+      <p i18n>Connected repositories visible to your teams.</p>
+    </div>
+    @if (auth.hasRole('ADMIN', 'TEAM_LEAD')) {
+      <a mat-flat-button color="primary" routerLink="/repositories/connect" i18n>Connect repository</a>
+    }
+  </header>
+
+  <div class="filters">
+    <mat-form-field appearance="outline">
+      <mat-label i18n>Search</mat-label>
+      <input matInput [formControl]="search" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n>Connection status</mat-label>
+      <mat-select [formControl]="status">
+        <mat-option value="all" i18n>All</mat-option>
+        <mat-option value="active" i18n>Active</mat-option>
+        <mat-option value="failed" i18n>Failed</mat-option>
+        <mat-option value="pending" i18n>Pending</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  @if (loading) {
+    <app-skeleton-loader />
+  } @else if (!filtered.length) {
+    <app-empty-state
+      title="No repositories yet"
+      message="Connect a GitHub repository to start reviewing pull requests."
+      actionLabel="Connect repository"
+      actionLink="/repositories/connect"
+    />
+  } @else {
+    <table mat-table [dataSource]="filtered" class="full panel">
+      <ng-container matColumnDef="fullName">
+        <th mat-header-cell *matHeaderCellDef i18n>Repository</th>
+        <td mat-cell *matCellDef="let r">
+          <a [routerLink]="['/repositories', r.id]">{{ r.fullName }}</a>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="webhookStatus">
+        <th mat-header-cell *matHeaderCellDef i18n>Webhook</th>
+        <td mat-cell *matCellDef="let r">
+          <span class="status" [class]="r.webhookStatus || 'pending'">{{ r.webhookStatus || 'pending' }}</span>
+          @if (r.webhookStatus === 'failed' && auth.hasRole('ADMIN', 'TEAM_LEAD')) {
+            <button mat-button (click)="retry(r)" i18n>Retry connection</button>
+          }
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="aiReviewEnabled">
+        <th mat-header-cell *matHeaderCellDef i18n>AI review</th>
+        <td mat-cell *matCellDef="let r">{{ r.aiReviewEnabled ? 'On' : 'Off' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let r">
+          <a mat-button [routerLink]="['/repositories', r.id, 'config']" i18n>Config</a>
+          @if (auth.hasRole('ADMIN')) {
+            <button mat-button color="warn" (click)="disconnect(r)" i18n>Disconnect</button>
+          }
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    </table>
+  }
+</section>

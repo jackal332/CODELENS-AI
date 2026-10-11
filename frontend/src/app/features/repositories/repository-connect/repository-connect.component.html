@@ -1,0 +1,64 @@
+<section>
+  <h1 i18n>Connect a repository</h1>
+  <p class="muted" i18n>Authorize via OAuth or paste a personal access token.</p>
+
+  <mat-stepper linear>
+    <mat-step [stepControl]="providerForm" label="Provider">
+      <form [formGroup]="providerForm">
+        <mat-radio-group formControlName="provider">
+          <mat-radio-button value="github">GitHub</mat-radio-button>
+          <mat-radio-button value="gitlab">GitLab</mat-radio-button>
+        </mat-radio-group>
+        <mat-radio-group formControlName="method" class="methods">
+          <mat-radio-button value="oauth" i18n>OAuth authorization</mat-radio-button>
+          <mat-radio-button value="pat" i18n>Personal access token</mat-radio-button>
+        </mat-radio-group>
+        <div class="actions">
+          <button mat-button matStepperNext i18n>Next</button>
+        </div>
+      </form>
+    </mat-step>
+
+    <mat-step [stepControl]="repoForm" label="Repository">
+      <form [formGroup]="repoForm" class="form">
+        <mat-form-field appearance="outline">
+          <mat-label i18n>owner/repo</mat-label>
+          <input matInput formControlName="fullName" placeholder="acme/payments" />
+          @if (repoForm.controls.fullName.invalid && repoForm.controls.fullName.touched) {
+            <mat-error i18n>Use owner/repo format</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n>HTML URL (optional)</mat-label>
+          <input matInput formControlName="htmlUrl" />
+        </mat-form-field>
+        @if (providerForm.value.method === 'pat') {
+          <mat-form-field appearance="outline">
+            <mat-label i18n>Personal access token</mat-label>
+            <input matInput type="password" formControlName="accessToken" />
+          </mat-form-field>
+          <button mat-flat-button color="primary" type="button" [disabled]="saving" (click)="connect()" i18n>
+            Validate & connect
+          </button>
+        } @else {
+          <button mat-flat-button color="primary" type="button" (click)="useOAuth()" i18n>
+            Continue with GitHub OAuth
+          </button>
+        }
+      </form>
+    </mat-step>
+
+    <mat-step label="Webhook">
+      @if (webhookSecret) {
+        <p i18n>Copy this webhook secret now — it will not be shown again.</p>
+        <code class="secret">{{ webhookSecret }}</code>
+        <div class="actions">
+          <button mat-flat-button color="primary" (click)="finish()" i18n>Done</button>
+        </div>
+      } @else {
+        <p class="muted" i18n>Complete the previous step to receive a webhook secret.</p>
+        <a mat-button routerLink="/repositories" i18n>Back to list</a>
+      }
+    </mat-step>
+  </mat-stepper>
+</section>

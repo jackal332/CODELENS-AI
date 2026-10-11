@@ -7,13 +7,14 @@ Spring Boot orchestrator + FastAPI AI microservice for automated GitHub pull-req
 - Spring Boot 3.3 / Java 21 — webhooks, orchestration, persistence, REST APIs
 - Python 3.11+ FastAPI — LLM review (no persistence, no GitHub calls)
 - PostgreSQL 15
-- Angular 18 dashboard is out of this increment
+- Angular 18 — CodeLens AI dashboard (role-based SPA)
 
 ## Layout
 
 ```
 backend/      Spring Boot system of record
 ai-service/   FastAPI AI review
+frontend/     Angular 18 dashboard
 ```
 
 ## Quick start
@@ -24,7 +25,13 @@ cd backend && mvn spring-boot:run
 cd ai-service && python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --port 8000
+
+# Dashboard (proxies /api → localhost:8080)
+cd frontend && npm install && npm start
+# open http://localhost:4200
 ```
+
+Or run the full stack with `docker compose up --build` (UI on port 4200).
 
 Seeded users (password in README only for local MVP):
 
@@ -71,3 +78,4 @@ Without `LLM_API_KEY`, the AI service still returns structured findings via heur
 | PR comments | `backend/.../github` |
 | Repos & teams | `backend/.../api/RepositoryController` |
 | Analytics / audit | `backend/.../api` |
+| Angular dashboard | `frontend/` |

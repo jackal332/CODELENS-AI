@@ -1,0 +1,6 @@
+h1 { font-family: var(--cl-display); margin-bottom: 0.25rem; }
+.muted { color: var(--cl-muted); }
+.form { display: grid; gap: 0.5rem; max-width: 420px; margin-top: 1rem; }
+.methods { display: grid; gap: 0.5rem; margin: 1rem 0; }
+.actions { margin-top: 1rem; }
+.secret { display: block; padding: 0.75rem; background: #0f172a; border-radius: 8px; word-break: break-all; }

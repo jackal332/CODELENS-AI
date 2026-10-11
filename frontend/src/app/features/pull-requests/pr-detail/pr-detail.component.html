@@ -1,0 +1,59 @@
+@if (loading) {
+  <app-skeleton-loader />
+} @else {
+  @if (review$ | async; as review) {
+    <section class="detail">
+      <header class="head">
+        <div>
+          <h1 i18n>PR review</h1>
+          <p class="muted">
+            {{ review.commitSha | slice: 0 : 8 }} · {{ review.status }}
+            @if (refreshing$ | async) {
+              <mat-spinner diameter="16" class="inline"></mat-spinner>
+            }
+          </p>
+        </div>
+        <div class="actions">
+          <a mat-stroked-button [routerLink]="['/pull-requests', prId, 'diff']" i18n>Diff viewer</a>
+          <a mat-stroked-button [routerLink]="['/pull-requests', prId, 'findings']" i18n>Findings</a>
+          @if (auth.hasRole('ADMIN', 'TEAM_LEAD')) {
+            <button mat-flat-button color="primary" (click)="rerun(review.id)" i18n>
+              Re-run review
+            </button>
+          }
+        </div>
+      </header>
+
+      <div class="summary">
+        <app-score-display [score]="review.qualityScore" />
+        <div>
+          <app-gate-badge [gate]="review.gateResult" />
+          <ul class="breakdown">
+            @for (row of severityBreakdown(review); track row.severity) {
+              <li>
+                <app-severity-badge [severity]="row.severity" />
+                × {{ row.count }} (−{{ row.points }})
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 i18n>Review history</h2>
+        <ol class="timeline">
+          @for (h of history; track h.id) {
+            <li>
+              <strong>{{ h.qualityScore ?? '—' }}</strong>
+              <app-gate-badge [gate]="h.gateResult" />
+              <span>{{ h.commitSha | slice: 0 : 8 }}</span>
+              <time>{{ h.createdAt | date: 'medium' }}</time>
+            </li>
+          }
+        </ol>
+      </div>
+    </section>
+  } @else {
+    <p class="muted" i18n>No reviews yet for this pull request.</p>
+  }
+}

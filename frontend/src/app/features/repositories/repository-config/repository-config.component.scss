@@ -1,0 +1,58 @@
+.head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+h1 {
+  margin: 0;
+  font-family: var(--cl-display);
+}
+.muted {
+  color: var(--cl-muted);
+}
+.form {
+  display: grid;
+  gap: 1rem;
+}
+.panel {
+  border: 1px solid var(--cl-border);
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  background: color-mix(in srgb, var(--cl-surface) 90%, transparent);
+  display: grid;
+  gap: 0.75rem;
+}
+.sliders,
+.tools {
+  display: grid;
+  gap: 0.5rem;
+}
+.preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+.path-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+.full {
+  flex: 1;
+}
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+}
+.error {
+  color: #fecaca;
+}
+.matched ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}

@@ -1,0 +1,10 @@
+.head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.head h1 { margin: 0; font-family: var(--cl-display); }
+.head p { margin: 0.35rem 0 0; color: var(--cl-muted); }
+.filters { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.full { width: 100%; }
+.panel { background: color-mix(in srgb, var(--cl-surface) 90%, transparent); border-radius: 12px; overflow: hidden; }
+.status { text-transform: uppercase; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; }
+.status.active { color: #86efac; }
+.status.failed { color: #fca5a5; }
+.status.pending { color: #fde68a; }

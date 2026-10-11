@@ -1,0 +1,120 @@
+.shell {
+  min-height: 100vh;
+  background: transparent;
+  display: flex;
+  flex-direction: row;
+}
+
+.nav {
+  width: 260px;
+  background: color-mix(in srgb, var(--cl-surface) 92%, #000);
+  border-right: 1px solid var(--cl-border);
+  padding: 1rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.brand {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.5rem 0.75rem 1.25rem;
+}
+
+.mark {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  background: linear-gradient(145deg, var(--cl-accent), #0e7490);
+  color: #042f2e;
+}
+
+.brand strong {
+  display: block;
+  font-family: var(--cl-display);
+  font-size: 1.05rem;
+}
+
+.brand small {
+  color: var(--cl-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.65rem;
+}
+
+::ng-deep .nav mat-nav-list {
+  flex-grow: 1;
+}
+
+.top {
+  background: color-mix(in srgb, var(--cl-bg) 70%, transparent);
+  border-bottom: 1px solid var(--cl-border);
+  backdrop-filter: blur(8px);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.content {
+  padding: 1.5rem;
+  max-width: 1280px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+::ng-deep mat-sidenav-content {
+  margin-left: 260px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+::ng-deep main.content {
+  flex: 1;
+}
+
+a.active {
+  background: color-mix(in srgb, var(--cl-accent) 18%, transparent) !important;
+  border-radius: 8px;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 1rem 0.75rem;
+  border-top: 1px solid var(--cl-border);
+  background: color-mix(in srgb, var(--cl-surface) 92%, #000);
+}
+
+.logout-button {
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  color: var(--cl-text);
+  border-radius: 8px;
+  text-transform: none;
+  font-weight: 500;
+}
+
+.logout-button:hover {
+  background: color-mix(in srgb, var(--cl-accent) 18%, transparent);
+}
+
+@media (max-width: 800px) {
+  .nav {
+    width: 200px;
+  }
+  .content {
+    padding: 1rem;
+  }
+}

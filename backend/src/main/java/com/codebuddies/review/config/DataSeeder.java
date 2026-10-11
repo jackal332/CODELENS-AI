@@ -42,6 +42,5 @@ public class DataSeeder {
         if (users.findByEmailIgnoreCase(email).isEmpty()) {
             users.save(UserAccount.create(email, encoder.encode(password), name, role, team));
         }
-        };
     }
 }

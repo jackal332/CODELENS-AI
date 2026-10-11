@@ -1,0 +1,88 @@
+<section class="dash">
+  <header class="head">
+    <div>
+      <h1 i18n>Admin dashboard</h1>
+      <p i18n>Organization-wide review health and activity.</p>
+    </div>
+    <div class="actions">
+      <a mat-stroked-button routerLink="/repositories/connect" i18n>Connect repository</a>
+      <a mat-stroked-button routerLink="/settings/users" i18n>Invite member</a>
+      <a mat-stroked-button routerLink="/audit-log" i18n>View audit log</a>
+      <a mat-flat-button color="primary" routerLink="/settings/api-keys" i18n>Manage API keys</a>
+    </div>
+  </header>
+
+  @if (loading) {
+    <app-skeleton-loader [count]="4" />
+  } @else if (stats) {
+    <div class="stats">
+      <app-stat-card label="Connected repositories" [value]="repositories.length" />
+      <app-stat-card label="PRs reviewed" [value]="stats.reviewsCompleted" hint="This period" />
+      <app-stat-card label="Avg quality score" [value]="(stats.averageScore | number:'1.0-1') || '—'" />
+      <app-stat-card label="Open critical findings" [value]="stats.openCriticalFindings" />
+      <app-stat-card label="Total findings" [value]="stats.totalFindings" />
+    </div>
+  }
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2 i18n>Quality trend</h2>
+      <div>
+        <button mat-button [class.active]="range===30" (click)="setRange(30)">30d</button>
+        <button mat-button [class.active]="range===90" (click)="setRange(90)">90d</button>
+      </div>
+    </div>
+    @if (chartData.labels?.length) {
+      <canvas baseChart [data]="chartData" [options]="chartOptions" type="line"></canvas>
+    } @else {
+      <app-empty-state title="No trend data yet" message="Complete a few PR reviews to populate org-wide quality trends." actionLabel="Connect a repository" actionLink="/repositories/connect" />
+    }
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <h2 i18n>Repository health</h2>
+      @if (!repositories.length) {
+        <app-empty-state title="No repositories" message="Connect a repository to get started." actionLabel="Connect" actionLink="/repositories/connect" />
+      } @else {
+        <table mat-table [dataSource]="repositories" class="mat-elevation-z0 full">
+          <ng-container matColumnDef="fullName">
+            <th mat-header-cell *matHeaderCellDef i18n>Repository</th>
+            <td mat-cell *matCellDef="let r"><a [routerLink]="['/repositories', r.id]">{{ r.fullName }}</a></td>
+          </ng-container>
+          <ng-container matColumnDef="qualityScore">
+            <th mat-header-cell *matHeaderCellDef i18n>Score</th>
+            <td mat-cell *matCellDef="let r">{{ r.qualityScore ?? '—' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="gatePassRate">
+            <th mat-header-cell *matHeaderCellDef i18n>Pass rate</th>
+            <td mat-cell *matCellDef="let r">{{ r.gatePassRate != null ? (r.gatePassRate + '%') : '—' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="connected">
+            <th mat-header-cell *matHeaderCellDef i18n>Status</th>
+            <td mat-cell *matCellDef="let r">{{ r.webhookStatus || (r.connected ? 'active' : 'pending') }}</td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+      }
+    </div>
+
+    <div class="panel">
+      <h2 i18n>Recent activity</h2>
+      @if (!activity.length) {
+        <p class="muted" i18n>No recent configuration or membership changes.</p>
+      } @else {
+        <ul class="feed">
+          @for (item of activity; track item.id) {
+            <li>
+              <strong>{{ item.action }}</strong>
+              <span>{{ item.entityType }} {{ item.entityId }}</span>
+              <time>{{ item.createdAt | date:'medium' }}</time>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+</section>

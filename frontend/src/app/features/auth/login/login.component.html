@@ -1,0 +1,67 @@
+<div class="login-page">
+  <div class="hero-panel">
+    <p class="eyebrow" i18n>CodeLens AI</p>
+    <h1 i18n>Ship cleaner pull requests with AI-backed review.</h1>
+    <p i18n>
+      Configure repositories, watch quality gates in real time, and track trends across your teams.
+    </p>
+  </div>
+
+  <mat-card class="login-card">
+    <h2 i18n>Sign in</h2>
+    @if (info) {
+      <p class="info" role="status">{{ info }}</p>
+    }
+    @if (error) {
+      <p class="error" role="alert">{{ error }}</p>
+    }
+    @if (authLockout(); as secs) {
+      @if (secs > 0) {
+        <p class="error" role="alert" i18n>Account locked. Retry in {{ secs }} seconds.</p>
+      }
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <mat-form-field appearance="outline" class="full">
+        <mat-label i18n>Email</mat-label>
+        <input matInput type="email" formControlName="email" autocomplete="username" />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <mat-error i18n>Enter a valid email</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full">
+        <mat-label i18n>Password</mat-label>
+        <input matInput type="password" formControlName="password" autocomplete="current-password" />
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <mat-error i18n>Password is required</mat-error>
+        }
+      </mat-form-field>
+
+      <button
+        mat-flat-button
+        color="primary"
+        class="full"
+        type="submit"
+        [disabled]="loading || connectivity.offline()"
+      >
+        @if (loading) {
+          <mat-spinner diameter="20"></mat-spinner>
+        } @else {
+          <span i18n>Sign in</span>
+        }
+      </button>
+    </form>
+
+    <div class="divider"><span i18n>or</span></div>
+
+    <button mat-stroked-button class="full" type="button" (click)="sso('github')" i18n>
+      Continue with GitHub
+    </button>
+    <button mat-stroked-button class="full" type="button" (click)="sso('gitlab')" i18n>
+      Continue with GitLab
+    </button>
+
+    <a routerLink="/forgot-password" class="forgot" i18n>Forgot password?</a>
+  </mat-card>
+</div>

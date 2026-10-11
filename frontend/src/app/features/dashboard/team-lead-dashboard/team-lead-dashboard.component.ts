@@ -1,0 +1,80 @@
+import { Component, OnInit, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatTableModule } from '@angular/material/table';
+import { BaseChartDirective } from 'ng2-charts';
+import { ChartConfiguration } from 'chart.js';
+import { AnalyticsService } from '../../../core/services/analytics.service';
+import { RepositoryService } from '../../../core/services/repository.service';
+import { ReviewService } from '../../../core/services/review.service';
+import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
+import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
+import { GateBadgeComponent } from '../../../shared/components/gate-badge/gate-badge.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
+import { DashboardStats, IssueFrequencyPoint, PullRequest, Repository } from '../../../core/models';
+import { forkJoin, of } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
+
+@Component({
+  selector: 'app-team-lead-dashboard',
+  standalone: true,
+  imports: [
+    RouterLink, MatButtonModule, MatTableModule, BaseChartDirective,
+    StatCardComponent, SkeletonLoaderComponent, GateBadgeComponent, EmptyStateComponent,
+  ],
+  templateUrl: './team-lead-dashboard.component.html',
+  styleUrl: './team-lead-dashboard.component.scss',
+})
+export class TeamLeadDashboardComponent implements OnInit {
+  private readonly analytics = inject(AnalyticsService);
+  private readonly repos = inject(RepositoryService);
+  private readonly reviews = inject(ReviewService);
+
+  loading = true;
+  stats: DashboardStats | null = null;
+  flagged: PullRequest[] = [];
+  issueChart: ChartConfiguration<'bar'>['data'] = { labels: [], datasets: [] };
+  throughputChart: ChartConfiguration<'bar'>['data'] = {
+    labels: ['Opened', 'Reviewed', 'Merged'],
+    datasets: [{ data: [0, 0, 0], label: 'This week', backgroundColor: '#22d3ee' }],
+  };
+  chartOptions: ChartConfiguration<'bar'>['options'] = { responsive: true, plugins: { legend: { display: false } } };
+  columns = ['title', 'authorLogin', 'qualityScore', 'gateResult'];
+
+  ngOnInit(): void {
+    this.analytics.dashboard().subscribe({
+      next: (s) => { this.stats = s; this.loading = false; },
+      error: () => (this.loading = false),
+    });
+    this.analytics.issueFrequency().subscribe({
+      next: (points: IssueFrequencyPoint[]) => {
+        this.issueChart = {
+          labels: points.map((p) => p.category),
+          datasets: [{ data: points.map((p) => p.count), backgroundColor: '#14b8a6' }],
+        };
+      },
+    });
+    this.repos.list().pipe(
+      switchMap((repos: Repository[]) => {
+        if (!repos.length) return of([] as PullRequest[]);
+        return forkJoin(
+          repos.slice(0, 5).map((r) =>
+            this.reviews.listPullRequests(r.id).pipe(catchError(() => of([] as PullRequest[])))
+          )
+        ).pipe(map((lists) => lists.flat()));
+      })
+    ).subscribe((prs) => {
+      this.flagged = prs.filter((p) => (p.gateResult === 'BLOCK' || p.gateResult === 'WARN')).slice(0, 10);
+      const opened = prs.filter((p) => p.state === 'OPEN').length;
+      const merged = prs.filter((p) => p.state === 'MERGED').length;
+      this.throughputChart = {
+        labels: ['Opened', 'Reviewed', 'Merged'],
+        datasets: [{
+          data: [opened, this.stats?.reviewsCompleted || 0, merged],
+          label: 'This week',
+          backgroundColor: ['#22d3ee', '#14b8a6', '#0ea5e9'],
+        }],
+      };
+    });
+  }
+}

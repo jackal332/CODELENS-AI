@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Executor;
@@ -113,7 +114,7 @@ public class WebhookIngestionService {
             Map<String, Object> payload = event.getRawPayload();
             String action = event.getAction();
             ConnectedRepository repo = repositories.findByFullNameIgnoreCase(event.getRepositoryFullName()).orElseThrow();
-            Map<?, ?> prNode = (Map<?, ?>) payload.get("pull_request");
+            Map<String, Object> prNode = (Map<String, Object>) payload.get("pull_request");
             if (prNode == null) {
                 event.markIgnored("missing pull_request");
                 events.save(event);
@@ -123,10 +124,10 @@ public class WebhookIngestionService {
             Long githubId = prNode.get("id") == null ? null : ((Number) prNode.get("id")).longValue();
             String title = String.valueOf(prNode.getOrDefault("title", ""));
             String body = prNode.get("body") == null ? "" : String.valueOf(prNode.get("body"));
-            Map<?, ?> user = (Map<?, ?>) prNode.get("user");
+            Map<String, Object> user = (Map<String, Object>) prNode.get("user");
             String author = user == null ? null : String.valueOf(user.get("login"));
-            Map<?, ?> head = (Map<?, ?>) prNode.get("head");
-            Map<?, ?> base = (Map<?, ?>) prNode.get("base");
+            Map<String, Object> head = (Map<String, Object>) prNode.get("head");
+            Map<String, Object> base = (Map<String, Object>) prNode.get("base");
             String headSha = head == null ? null : String.valueOf(head.get("sha"));
             String baseSha = base == null ? null : String.valueOf(base.get("sha"));
             String htmlUrl = String.valueOf(prNode.get("html_url"));
@@ -138,7 +139,8 @@ public class WebhookIngestionService {
             if ("closed".equals(action)) {
                 pr.close(merged);
                 pullRequests.save(pr);
-                reviews.findByPullRequestIdAndStatusIn(pr.getId(), List.of(ReviewStatus.QUEUED, ReviewStatus.RUNNING))
+                List<ReviewStatus> statuses = List.of(ReviewStatus.QUEUED, ReviewStatus.RUNNING);
+                reviews.findByPullRequestIdAndStatusIn(pr.getId(), statuses)
                         .forEach(r -> {
                             r.cancel();
                             reviews.save(r);

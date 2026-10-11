@@ -1,19 +1,31 @@
 services:
-  postgres:
-    image: postgres:15-alpine
+  mysql:
+    image: mysql:8.0
     environment:
-      POSTGRES_DB: code_review
-      POSTGRES_USER: code_review
-      POSTGRES_PASSWORD: code_review
+      MYSQL_DATABASE: code_review
+      MYSQL_USER: code_review
+      MYSQL_PASSWORD: code_review
+      MYSQL_ROOT_PASSWORD: root
     ports:
-      - "5432:5432"
+      - "3306:3306"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - mysqldata:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U code_review"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       interval: 5s
       timeout: 5s
       retries: 10
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    environment:
+      PMA_HOST: mysql
+      PMA_USER: code_review
+      PMA_PASSWORD: code_review
+    ports:
+      - "8081:80"
+    depends_on:
+      - mysql
 
   ai-service:
     build: ./ai-service
@@ -28,14 +40,15 @@ services:
   backend:
     build: ./backend
     depends_on:
-      postgres:
+      mysql:
         condition: service_healthy
       ai-service:
         condition: service_started
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/code_review
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/code_review
       SPRING_DATASOURCE_USERNAME: code_review
       SPRING_DATASOURCE_PASSWORD: code_review
+      SPRING_JPA_HIBERNATE_DDL_AUTO: create-drop
       APP_JWT_SECRET: change-me-to-a-64-char-random-string-for-local-dev-only-xxxx
       APP_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
       APP_AI_BASE_URL: http://ai-service:8000
@@ -45,5 +58,12 @@ services:
     ports:
       - "8080:8080"
 
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "4200:80"
+
 volumes:
-  pgdata:
+  mysqldata:

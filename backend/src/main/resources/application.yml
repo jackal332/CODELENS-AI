@@ -2,19 +2,21 @@ spring:
   application:
     name: review-platform
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/code_review}
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/code_review}
     username: ${SPRING_DATASOURCE_USERNAME:code_review}
     password: ${SPRING_DATASOURCE_PASSWORD:code_review}
+    driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:create-drop}
     open-in-view: false
     properties:
       hibernate:
         jdbc:
           time_zone: UTC
+        dialect: org.hibernate.dialect.MySQLDialect
   flyway:
-    enabled: true
+    enabled: false
 
 server:
   port: 8080
@@ -46,6 +48,22 @@ app:
   seed:
     admin-email: admin@codebuddies.dev
     admin-password: ChangeMe!Admin1
+  email:
+    enabled: ${APP_EMAIL_ENABLED:true}
+    from: ${APP_EMAIL_FROM:noreply@codebuddies.dev}
+    from-name: ${APP_EMAIL_FROM_NAME:CodeLens AI}
+    smtp:
+      enabled: ${APP_EMAIL_SMTP_ENABLED:false}
+      host: ${APP_EMAIL_SMTP_HOST:smtp.gmail.com}
+      port: ${APP_EMAIL_SMTP_PORT:587}
+      username: ${APP_EMAIL_SMTP_USERNAME:}
+      password: ${APP_EMAIL_SMTP_PASSWORD:}
+      protocol: ${APP_EMAIL_SMTP_PROTOCOL:smtp}
+    aws-ses:
+      enabled: ${APP_EMAIL_AWS_SES_ENABLED:false}
+      region: ${APP_EMAIL_AWS_SES_REGION:us-east-1}
+      access-key: ${APP_EMAIL_AWS_SES_ACCESS_KEY:}
+      secret-key: ${APP_EMAIL_AWS_SES_SECRET_KEY:}
 
 logging:
   level:

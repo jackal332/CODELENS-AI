@@ -1,0 +1,5 @@
+.head { display: flex; align-items: center; gap: 0.75rem; }
+h1 { font-family: var(--cl-display); margin: 0 0 1rem; }
+.filters { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
+.full { width: 100%; }
+.panel { background: color-mix(in srgb, var(--cl-surface) 90%, transparent); border-radius: 12px; overflow: hidden; }

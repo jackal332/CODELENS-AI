@@ -1,0 +1,106 @@
+<section>
+  <header class="head">
+    <div>
+      <h1 i18n>Findings</h1>
+      <a [routerLink]="['/pull-requests', prId]" i18n>Back to PR</a>
+    </div>
+    <div class="bulk">
+      <button mat-stroked-button (click)="bulk('DISMISS', 'STYLE')" i18n>Dismiss all Style</button>
+      <button mat-stroked-button (click)="bulk('ACCEPT', 'OTHER')" i18n>Accept all Info</button>
+      <button mat-flat-button color="primary" (click)="bulk('DISMISS')" i18n>
+        Dismiss selected
+      </button>
+    </div>
+  </header>
+
+  <div class="filters">
+    <mat-form-field appearance="outline">
+      <mat-label i18n>Category</mat-label>
+      <mat-select (selectionChange)="setCategory($event.value || null)">
+        <mat-option [value]="null" i18n>All</mat-option>
+        @for (c of categories; track c) {
+          <mat-option [value]="c">{{ c }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n>Severity</mat-label>
+      <mat-select (selectionChange)="setSeverity($event.value || null)">
+        <mat-option [value]="null" i18n>All</mat-option>
+        <mat-option value="CRITICAL">Critical</mat-option>
+        <mat-option value="HIGH">High</mat-option>
+        <mat-option value="MEDIUM">Medium</mat-option>
+        <mat-option value="LOW">Low</mat-option>
+        <mat-option value="INFO">Info</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  @if (loading$ | async) {
+    <app-skeleton-loader />
+  } @else {
+    @if (findings$ | async; as findings) {
+      @if (!findings.length) {
+        <app-empty-state
+          title="No active findings"
+          message="Accepted and dismissed findings stay in review history."
+        />
+      } @else {
+        <app-paginated-table
+          [total]="findings.length"
+          [pageIndex]="pageIndex"
+          [pageSize]="pageSize"
+          (pageChange)="onPage($event)"
+        >
+          <table mat-table [dataSource]="pageRows(findings)" class="full panel">
+            <ng-container matColumnDef="select">
+              <th mat-header-cell *matHeaderCellDef></th>
+              <td mat-cell *matCellDef="let f">
+                <mat-checkbox
+                  [checked]="selected.has(f.id)"
+                  (change)="toggle(f.id, $event.checked)"
+                ></mat-checkbox>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="severity">
+              <th mat-header-cell *matHeaderCellDef i18n>Severity</th>
+              <td mat-cell *matCellDef="let f">
+                <app-severity-badge [severity]="f.severity" />
+                @if (f.confidence < 0.6) {
+                  <span class="low" i18n>Low confidence</span>
+                }
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="category">
+              <th mat-header-cell *matHeaderCellDef i18n>Category</th>
+              <td mat-cell *matCellDef="let f">{{ f.category }}</td>
+            </ng-container>
+            <ng-container matColumnDef="filePath">
+              <th mat-header-cell *matHeaderCellDef i18n>File</th>
+              <td mat-cell *matCellDef="let f">{{ f.filePath }}:{{ f.lineStart }}</td>
+            </ng-container>
+            <ng-container matColumnDef="message">
+              <th mat-header-cell *matHeaderCellDef i18n>Message</th>
+              <td mat-cell *matCellDef="let f">
+                <div>{{ f.message }}</div>
+                @if (f.suggestedFix) {
+                  <markdown [data]="f.suggestedFix"></markdown>
+                }
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef></th>
+              <td mat-cell *matCellDef="let f">
+                <button mat-button (click)="act(f, 'ACCEPT')" i18n>Accept</button>
+                <button mat-button (click)="act(f, 'DISMISS')" i18n>Dismiss</button>
+                <button mat-button (click)="falsePositive(f)" i18n>False positive</button>
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="columns"></tr>
+            <tr mat-row *matRowDef="let row; columns: columns"></tr>
+          </table>
+        </app-paginated-table>
+      }
+    }
+  }
+</section>

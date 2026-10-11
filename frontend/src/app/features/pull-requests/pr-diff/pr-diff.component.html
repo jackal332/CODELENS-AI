@@ -1,0 +1,60 @@
+<section class="diff-page">
+  <header class="head">
+    <div>
+      <h1 i18n>Diff & findings</h1>
+      <a [routerLink]="['/pull-requests', prId]" i18n>Back to summary</a>
+    </div>
+    <mat-button-toggle-group [value]="viewMode" (change)="setMode($event.value)">
+      <mat-button-toggle value="line-by-line" i18n>Unified</mat-button-toggle>
+      <mat-button-toggle value="side-by-side" i18n>Side-by-side</mat-button-toggle>
+    </mat-button-toggle-group>
+  </header>
+
+  @if (flags.aiReviewEnabledForRepo() === false) {
+    <app-empty-state
+      title="AI review is off for this repository"
+      message="Static-analysis findings may still appear. Enable AI review in repository configuration to include AI annotations."
+      actionLabel="Open configuration"
+      actionLink="/repositories"
+    />
+  }
+
+  <div class="layout">
+    <aside class="files" aria-label="File tree">
+      <h2 i18n>Files</h2>
+      <ul>
+        @for (f of files; track f) {
+          <li>
+            <button type="button" [class.active]="selectedFile === f" (click)="selectFile(f)">
+              {{ f }}
+            </button>
+          </li>
+        } @empty {
+          <li class="muted" i18n>No annotated files</li>
+        }
+      </ul>
+      <mat-checkbox [(ngModel)]="collapseContext" i18n>Collapse unchanged context</mat-checkbox>
+    </aside>
+
+    <div class="main">
+      <div class="diff" [innerHTML]="html"></div>
+      <div class="annotations">
+        <h2 i18n>Inline annotations</h2>
+        @for (finding of findingsForFile(selectedFile); track finding.id) {
+          <article class="finding">
+            <div class="meta">
+              <app-severity-badge [severity]="finding.severity" />
+              <span>L{{ finding.lineStart }}</span>
+              @if (finding.confidence < 0.6) {
+                <span class="low" i18n>Low confidence</span>
+              }
+            </div>
+            <p>{{ finding.message }}</p>
+          </article>
+        } @empty {
+          <p class="muted" i18n>Select a file with findings to inspect annotations.</p>
+        }
+      </div>
+    </div>
+  </div>
+</section>

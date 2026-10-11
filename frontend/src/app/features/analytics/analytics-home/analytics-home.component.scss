@@ -1,0 +1,9 @@
+.head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+h1 { margin: 0; font-family: var(--cl-display); }
+.muted { color: var(--cl-muted); }
+.filters { display: flex; gap: 0.75rem; flex-wrap: wrap; margin: 1rem 0; align-items: center; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.panel { border: 1px solid var(--cl-border); border-radius: 12px; padding: 1rem; background: color-mix(in srgb, var(--cl-surface) 90%, transparent); }
+.wide { grid-column: 1 / -1; }
+.links { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }

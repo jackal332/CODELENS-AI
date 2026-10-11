@@ -1,0 +1,10 @@
+.head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+h1 { margin: 0; font-family: var(--cl-display); }
+.muted { color: var(--cl-muted); }
+.actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.summary { display: flex; gap: 1.5rem; align-items: flex-start; margin: 1.25rem 0; }
+.breakdown { list-style: none; padding: 0; margin: 0.75rem 0 0; display: grid; gap: 0.4rem; }
+.panel { border: 1px solid var(--cl-border); border-radius: 12px; padding: 1rem; background: color-mix(in srgb, var(--cl-surface) 90%, transparent); }
+.timeline { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
+.timeline li { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; padding-bottom: 0.75rem; border-bottom: 1px solid var(--cl-border); }
+.inline { display: inline-block; margin-left: 0.5rem; }

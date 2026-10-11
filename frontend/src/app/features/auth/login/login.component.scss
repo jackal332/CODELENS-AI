@@ -1,0 +1,98 @@
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  background:
+    radial-gradient(ellipse 80% 60% at 10% 20%, rgba(14, 116, 144, 0.35), transparent),
+    radial-gradient(ellipse 50% 40% at 80% 80%, rgba(15, 118, 110, 0.25), transparent),
+    var(--cl-bg);
+}
+
+.hero-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4rem;
+}
+
+.eyebrow {
+  font-family: var(--cl-display);
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--cl-accent);
+  margin: 0 0 1rem;
+}
+
+.hero-panel h1 {
+  font-family: var(--cl-display);
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  line-height: 1.15;
+  margin: 0 0 1rem;
+  max-width: 18ch;
+}
+
+.hero-panel p {
+  color: var(--cl-muted);
+  max-width: 36ch;
+  font-size: 1.05rem;
+}
+
+.login-card {
+  margin: auto;
+  width: min(420px, 92vw);
+  padding: 1.75rem;
+  display: grid;
+  gap: 0.75rem;
+  background: color-mix(in srgb, var(--cl-surface) 94%, transparent);
+  border: 1px solid var(--cl-border);
+}
+
+.login-card h2 {
+  margin: 0 0 0.5rem;
+  font-family: var(--cl-display);
+}
+
+.full {
+  width: 100%;
+}
+
+.divider {
+  display: grid;
+  place-items: center;
+  margin: 0.25rem 0;
+  color: var(--cl-muted);
+  font-size: 0.8rem;
+}
+
+.error {
+  color: #fecaca;
+  background: #450a0a;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.info {
+  color: #bae6fd;
+  background: #0c4a6e;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.forgot {
+  text-align: center;
+  color: var(--cl-accent);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 900px) {
+  .login-page {
+    grid-template-columns: 1fr;
+  }
+  .hero-panel {
+    padding: 2rem 1.5rem 0;
+  }
+}

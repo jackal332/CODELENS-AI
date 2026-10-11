@@ -13,6 +13,7 @@ public class AppProperties {
     private final Github github = new Github();
     private final Review review = new Review();
     private final Seed seed = new Seed();
+    private final Email email = new Email();
 
     public Jwt getJwt() {
         return jwt;
@@ -36,6 +37,10 @@ public class AppProperties {
 
     public Seed getSeed() {
         return seed;
+    }
+
+    public Email getEmail() {
+        return email;
     }
 
     public static class Jwt {
@@ -233,6 +238,142 @@ public class AppProperties {
 
         public void setAdminPassword(String adminPassword) {
             this.adminPassword = adminPassword;
+        }
+    }
+
+    public static class Email {
+        private boolean enabled = true;
+        private String from;
+        private String fromName;
+        private final Smtp smtp = new Smtp();
+        private final AwsSes awsSes = new AwsSes();
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public String getFrom() {
+            return from;
+        }
+
+        public void setFrom(String from) {
+            this.from = from;
+        }
+
+        public String getFromName() {
+            return fromName;
+        }
+
+        public void setFromName(String fromName) {
+            this.fromName = fromName;
+        }
+
+        public Smtp getSmtp() {
+            return smtp;
+        }
+
+        public AwsSes getAwsSes() {
+            return awsSes;
+        }
+
+        public static class Smtp {
+            private boolean enabled;
+            private String host;
+            private int port;
+            private String username;
+            private String password;
+            private String protocol;
+
+            public boolean isEnabled() {
+                return enabled;
+            }
+
+            public void setEnabled(boolean enabled) {
+                this.enabled = enabled;
+            }
+
+            public String getHost() {
+                return host;
+            }
+
+            public void setHost(String host) {
+                this.host = host;
+            }
+
+            public int getPort() {
+                return port;
+            }
+
+            public void setPort(int port) {
+                this.port = port;
+            }
+
+            public String getUsername() {
+                return username;
+            }
+
+            public void setUsername(String username) {
+                this.username = username;
+            }
+
+            public String getPassword() {
+                return password;
+            }
+
+            public void setPassword(String password) {
+                this.password = password;
+            }
+
+            public String getProtocol() {
+                return protocol;
+            }
+
+            public void setProtocol(String protocol) {
+                this.protocol = protocol;
+            }
+        }
+
+        public static class AwsSes {
+            private boolean enabled;
+            private String region;
+            private String accessKey;
+            private String secretKey;
+
+            public boolean isEnabled() {
+                return enabled;
+            }
+
+            public void setEnabled(boolean enabled) {
+                this.enabled = enabled;
+            }
+
+            public String getRegion() {
+                return region;
+            }
+
+            public void setRegion(String region) {
+                this.region = region;
+            }
+
+            public String getAccessKey() {
+                return accessKey;
+            }
+
+            public void setAccessKey(String accessKey) {
+                this.accessKey = accessKey;
+            }
+
+            public String getSecretKey() {
+                return secretKey;
+            }
+
+            public void setSecretKey(String secretKey) {
+                this.secretKey = secretKey;
+            }
         }
     }
 }
