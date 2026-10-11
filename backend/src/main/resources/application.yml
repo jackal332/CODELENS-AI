@@ -1,57 +1,104 @@
+# ============================================================================
+# Server Configuration
+# ============================================================================
+server:
+  port: ${SERVER_PORT:8080}
+
+# ============================================================================
+# Database Configuration
+# ============================================================================
 spring:
   application:
     name: review-platform
+  
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/code_review}
     username: ${SPRING_DATASOURCE_USERNAME:code_review}
     password: ${SPRING_DATASOURCE_PASSWORD:code_review}
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME:com.mysql.cj.jdbc.Driver}
+  
+  # JPA/Hibernate Configuration
   jpa:
     hibernate:
       ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:create-drop}
-    open-in-view: false
+    show-sql: ${SPRING_JPA_SHOW_SQL:false}
+    open-in-view: ${SPRING_JPA_OPEN_IN_VIEW:false}
     properties:
       hibernate:
         jdbc:
           time_zone: UTC
-        dialect: org.hibernate.dialect.MySQLDialect
+        dialect: ${SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT:org.hibernate.dialect.MySQLDialect}
+        format_sql: ${SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL:true}
+  
+  # Flyway Database Migration
   flyway:
-    enabled: false
+    enabled: ${SPRING_FLYWAY_ENABLED:false}
 
-server:
-  port: 8080
-
+# ============================================================================
+# JWT (Authentication) Configuration
+# ============================================================================
+# Generate a secure random string (at least 64 characters for production)
+# Example: openssl rand -base64 48
 app:
   jwt:
     secret: ${APP_JWT_SECRET:change-me-to-a-64-char-random-string-for-local-dev-only-xxxx}
-    access-ttl: 24h
-    refresh-ttl: 7d
+    access-ttl: ${APP_JWT_ACCESS_TTL:24h}
+    refresh-ttl: ${APP_JWT_REFRESH_TTL:7d}
+
+# ============================================================================
+# Encryption Configuration
+# ============================================================================
+# Encryption key for sensitive data (32 hex characters)
+# Example: openssl rand -hex 16
   encryption:
     key: ${APP_ENCRYPTION_KEY:0123456789abcdef0123456789abcdef}
+
+# ============================================================================
+# AI Service Configuration
+# ============================================================================
   ai:
     base-url: ${APP_AI_BASE_URL:http://localhost:8000}
     shared-secret: ${APP_AI_SHARED_SECRET:change-me-internal-shared-secret}
-    timeout: 30s
-    circuit-failures: 3
-    cooldown: 5m
+    timeout: ${APP_AI_TIMEOUT:30s}
+    circuit-failures: ${APP_AI_CIRCUIT_FAILURES:3}
+    cooldown: ${APP_AI_COOLDOWN:5m}
+
+# ============================================================================
+# GitHub OAuth Configuration
+# ============================================================================
   github:
-    api-base: https://api.github.com
+    api-base: ${APP_GITHUB_API_BASE:https://api.github.com}
     client-id: ${APP_GITHUB_CLIENT_ID:}
     client-secret: ${APP_GITHUB_CLIENT_SECRET:}
     oauth-redirect: ${APP_GITHUB_OAUTH_REDIRECT:http://localhost:8080/api/auth/oauth/github/callback}
+
+# ============================================================================
+# Code Review Configuration
+# ============================================================================
   review:
-    default-pass-threshold: 80
-    default-block-threshold: 50
-    default-confidence-threshold: 0.6
-    max-ai-files: 60
-    max-ai-lines: 3000
+    default-pass-threshold: ${APP_REVIEW_DEFAULT_PASS_THRESHOLD:80}
+    default-block-threshold: ${APP_REVIEW_DEFAULT_BLOCK_THRESHOLD:50}
+    default-confidence-threshold: ${APP_REVIEW_DEFAULT_CONFIDENCE_THRESHOLD:0.6}
+    max-ai-files: ${APP_REVIEW_MAX_AI_FILES:60}
+    max-ai-lines: ${APP_REVIEW_MAX_AI_LINES:3000}
+
+# ============================================================================
+# Database Seeding Configuration
+# ============================================================================
   seed:
-    admin-email: admin@codebuddies.dev
-    admin-password: ChangeMe!Admin1
+    admin-email: ${APP_SEED_ADMIN_EMAIL:admin@codebuddies.dev}
+    admin-password: ${APP_SEED_ADMIN_PASSWORD:ChangeMe!Admin1}
+
+# ============================================================================
+# Email Configuration (SMTP)
+# ============================================================================
+# Email Service Settings
   email:
     enabled: ${APP_EMAIL_ENABLED:true}
     from: ${APP_EMAIL_FROM:noreply@codebuddies.dev}
     from-name: ${APP_EMAIL_FROM_NAME:CodeLens AI}
+    
+    # SMTP Configuration
     smtp:
       enabled: ${APP_EMAIL_SMTP_ENABLED:false}
       host: ${APP_EMAIL_SMTP_HOST:smtp.gmail.com}
@@ -59,12 +106,20 @@ app:
       username: ${APP_EMAIL_SMTP_USERNAME:}
       password: ${APP_EMAIL_SMTP_PASSWORD:}
       protocol: ${APP_EMAIL_SMTP_PROTOCOL:smtp}
+    
+    # AWS SES Configuration (optional alternative to SMTP)
     aws-ses:
       enabled: ${APP_EMAIL_AWS_SES_ENABLED:false}
       region: ${APP_EMAIL_AWS_SES_REGION:us-east-1}
       access-key: ${APP_EMAIL_AWS_SES_ACCESS_KEY:}
       secret-key: ${APP_EMAIL_AWS_SES_SECRET_KEY:}
 
+# ============================================================================
+# Logging Configuration
+# ============================================================================
 logging:
   level:
-    com.codebuddies.review: INFO
+    com.codebuddies.review: ${LOGGING_LEVEL_COM_CODEBUDDIES_REVIEW:INFO}
+    org.springframework.security: ${LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY:INFO}
+    org.springframework.web: ${LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_WEB:INFO}
+    org.springframework.boot: ${LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_BOOT:INFO}
