@@ -260,10 +260,8 @@ export const routes: Routes = [
       },
       {
         path: 'profile/notifications',
-        loadComponent: () =>
-          import('./features/settings/notification-prefs/notification-prefs.component').then(
-            (m) => m.NotificationPrefsComponent
-          ),
+        redirectTo: 'profile/overview',
+        pathMatch: 'full',
       },
       {
         path: 'profile/api-tokens',
@@ -295,10 +293,8 @@ export const routes: Routes = [
       },
       {
         path: 'settings/notifications',
-        loadComponent: () =>
-          import('./features/settings/notification-prefs/notification-prefs.component').then(
-            (m) => m.NotificationPrefsComponent
-          ),
+        redirectTo: 'profile/overview',
+        pathMatch: 'full',
       },
       {
         path: 'settings/organization',

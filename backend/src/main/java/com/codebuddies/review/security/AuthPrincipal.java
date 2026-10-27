@@ -13,4 +13,8 @@ public record AuthPrincipal(UUID userId, String email, Role role, UUID teamId) {
     public Collection<? extends GrantedAuthority> authorities() {
         return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
     }
+
+    public boolean isAdmin() {
+        return role == Role.ADMIN;
+    }
 }

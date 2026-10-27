@@ -5,6 +5,7 @@ import com.codebuddies.review.config.AppProperties;
 import com.codebuddies.review.domain.LoginAttempt;
 import com.codebuddies.review.domain.RefreshToken;
 import com.codebuddies.review.domain.UserAccount;
+import com.codebuddies.review.domain.UserStatus;
 import com.codebuddies.review.repo.LoginAttemptRepository;
 import com.codebuddies.review.repo.RefreshTokenRepository;
 import com.codebuddies.review.repo.UserAccountRepository;
@@ -54,6 +55,10 @@ public class AuthService {
         if (user.isDisabled()) {
             loginAttempts.save(LoginAttempt.of(email, false, ip));
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account is disabled");
+        }
+        if (user.getStatus() == UserStatus.SUSPENDED) {
+            loginAttempts.save(LoginAttempt.of(email, false, ip));
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account is suspended");
         }
         if (user.isLocked()) {
             loginAttempts.save(LoginAttempt.of(email, false, ip));

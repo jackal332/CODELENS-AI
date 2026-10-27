@@ -63,7 +63,10 @@
   <div class="panel">
     <div class="panel-head">
       <h2 i18n>Team members</h2>
-      <a mat-button routerLink="/admin/users" i18n>Manage team</a>
+      <button mat-flat-button color="primary" (click)="inviteTeamMember()" i18n>
+        <mat-icon>person_add</mat-icon>
+        Invite member
+      </button>
     </div>
     @if (teamMembers.length === 0) {
       <app-empty-state title="No team members" message="Your team members will appear here." icon="people" />
@@ -84,6 +87,33 @@
         <ng-container matColumnDef="status">
           <th mat-header-cell *matHeaderCellDef i18n>Status</th>
           <td mat-cell *matCellDef="let m"><span class="status" [attr.data-status]="m.status">{{ m.status }}</span></td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef i18n>Actions</th>
+          <td mat-cell *matCellDef="let m">
+            <button mat-icon-button [matMenuTriggerFor]="menu">
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #menu="matMenu">
+              <button mat-menu-item (click)="viewMember(m)">
+                <mat-icon>visibility</mat-icon>
+                <span i18n>View</span>
+              </button>
+              <button mat-menu-item (click)="deactivateMember(m)">
+                <mat-icon>block</mat-icon>
+                <span i18n>Deactivate</span>
+              </button>
+              <button mat-menu-item (click)="suspendMember(m)">
+                <mat-icon>pause_circle</mat-icon>
+                <span i18n>Suspend</span>
+              </button>
+              <mat-divider></mat-divider>
+              <button mat-menu-item (click)="deleteMember(m)" class="warn">
+                <mat-icon>delete</mat-icon>
+                <span i18n>Delete</span>
+              </button>
+            </mat-menu>
+          </td>
         </ng-container>
         <tr mat-header-row *matHeaderRowDef="teamColumns"></tr>
         <tr mat-row *matRowDef="let row; columns: teamColumns"></tr>

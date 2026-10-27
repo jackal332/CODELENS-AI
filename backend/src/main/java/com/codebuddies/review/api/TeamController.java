@@ -60,7 +60,14 @@ public class TeamController {
     }
 
     @GetMapping("/{id}/members")
-    public List<Map<String, Object>> members(@PathVariable UUID id) {
+    @PreAuthorize("hasAnyRole('ADMIN','TEAM_LEAD')")
+    public List<Map<String, Object>> members(@PathVariable UUID id, @AuthenticationPrincipal AuthPrincipal principal) {
+        // Team leads can only view their own team's members
+        if (!principal.isAdmin()) {
+            if (principal.teamId() == null || !principal.teamId().equals(id)) {
+                throw new org.springframework.security.access.AccessDeniedException("You can only view your own team members");
+            }
+        }
         return workspace.teamMembers(id);
     }
 

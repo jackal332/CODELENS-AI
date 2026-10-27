@@ -44,8 +44,21 @@ import { AuthService } from '../../../core/services/auth.service';
           </mat-form-field>
           <mat-form-field appearance="outline" class="full">
             <mat-label>Password</mat-label>
-            <input matInput type="password" formControlName="password" />
+            <input matInput [type]="showPassword ? 'text' : 'password'" formControlName="password" />
+            <button mat-icon-button matSuffix type="button" (click)="togglePasswordVisibility()" [attr.aria-label]="'Toggle password visibility'">
+              <mat-icon>{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
           </mat-form-field>
+          <mat-form-field appearance="outline" class="full">
+            <mat-label>Confirm password</mat-label>
+            <input matInput [type]="showConfirmPassword ? 'text' : 'password'" formControlName="confirmPassword" />
+            <button mat-icon-button matSuffix type="button" (click)="toggleConfirmPasswordVisibility()" [attr.aria-label]="'Toggle confirm password visibility'">
+              <mat-icon>{{ showConfirmPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+          </mat-form-field>
+          @if (form.get('confirmPassword')?.touched && form.hasError('passwordMismatch')) {
+            <p class="error-small">Passwords do not match</p>
+          }
           <button mat-flat-button color="primary" class="full" type="submit" [disabled]="loading">
             {{ loading ? 'Creating…' : 'Create workspace' }}
           </button>
@@ -87,8 +100,19 @@ import { AuthService } from '../../../core/services/auth.service';
         padding: 0.6rem 0.75rem;
         border-radius: 8px;
       }
+      .error-small {
+        color: #991b1b;
+        font-size: 0.75rem;
+        margin: -0.5rem 0 0.5rem 0;
+      }
       .back {
         font-size: 0.85rem;
+      }
+      mat-form-field {
+        position: relative;
+      }
+      button[matSuffix] {
+        margin-right: -0.5rem;
       }
     `,
   ],
@@ -99,12 +123,33 @@ export class RegisterComponent {
   private readonly router = inject(Router);
   loading = false;
   error = '';
-  readonly form = this.fb.nonNullable.group({
-    organizationName: ['', Validators.required],
-    displayName: ['', Validators.required],
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(10)]],
-  });
+  showPassword = false;
+  showConfirmPassword = false;
+
+  readonly form = this.fb.nonNullable.group(
+    {
+      organizationName: ['', Validators.required],
+      displayName: ['', Validators.required],
+      email: ['', [Validators.required, Validators.email]],
+      password: ['', [Validators.required, Validators.minLength(10)]],
+      confirmPassword: ['', [Validators.required, Validators.minLength(10)]],
+    },
+    { validators: this.passwordMatchValidator }
+  );
+
+  passwordMatchValidator(group: any): { [key: string]: boolean } | null {
+    const password = group.get('password')?.value;
+    const confirmPassword = group.get('confirmPassword')?.value;
+    return password === confirmPassword ? null : { passwordMismatch: true };
+  }
+
+  togglePasswordVisibility(): void {
+    this.showPassword = !this.showPassword;
+  }
+
+  toggleConfirmPasswordVisibility(): void {
+    this.showConfirmPassword = !this.showConfirmPassword;
+  }
 
   submit(): void {
     if (this.form.invalid) {
@@ -113,8 +158,12 @@ export class RegisterComponent {
     }
     this.loading = true;
     this.error = '';
-    this.auth.register(this.form.getRawValue()).subscribe({
-      next: () => void this.router.navigateByUrl('/dashboard'),
+    const { confirmPassword, ...registerData } = this.form.getRawValue();
+    this.auth.register(registerData).subscribe({
+      next: () => {
+        // Redirect to the dashboard redirect component which will route based on role
+        void this.router.navigateByUrl('/dashboard');
+      },
       error: (err) => {
         this.loading = false;
         this.error = err?.error?.error || err?.error?.message || 'Could not create the workspace.';

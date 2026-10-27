@@ -263,6 +263,24 @@ public class WorkspaceService {
         return users.findByTeam_Id(teamId).stream().map(this::userView).toList();
     }
 
+    @Transactional
+    public void deleteUser(UUID id, UUID actorId) {
+        UserAccount user = users.findById(id).orElseThrow();
+        if (user.getRole() == Role.ADMIN && lastActiveAdmin(user.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot delete the last admin");
+        }
+        users.delete(user);
+        auditService.record(actorId, "USER_DELETED", "User", id.toString(), Map.of("email", user.getEmail()));
+    }
+
+    public void ensureUserInTeam(UUID userId, UUID teamId) {
+        UserAccount user = users.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        if (user.getTeam() == null || !user.getTeam().getId().equals(teamId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only manage members in your own team");
+        }
+    }
+
     private Map<String, Object> tokenView(ApiToken token) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("id", token.getId());

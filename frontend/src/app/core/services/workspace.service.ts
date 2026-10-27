@@ -64,6 +64,10 @@ export class WorkspaceService {
     return this.http.patch<WorkspaceUser>(`${this.api}/api/users/${id}`, payload);
   }
 
+  deleteUser(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.api}/api/users/${id}`);
+  }
+
   sendPasswordReset(userId: string): Observable<void> {
     return this.http.post<void>(`${this.api}/api/users/${userId}/password-reset`, {});
   }
@@ -157,6 +161,7 @@ export class WorkspaceService {
     jobTitle?: string;
     timezone?: string;
     theme?: string;
+    avatarUrl?: string;
     defaultLandingPage?: string;
   }): Observable<UserProfile> {
     return this.http.patch<UserProfile>(`${this.api}/api/me`, payload);
@@ -287,5 +292,10 @@ export class WorkspaceService {
       detail: string;
       lastChecked: string;
     }>>(`${this.api}/api/admin/system-health`);
+  }
+
+  // ── Teams ─────────────────────────────────────────────────────────────────
+  teamMembers(teamId: string): Observable<WorkspaceUser[]> {
+    return this.http.get<WorkspaceUser[]>(`${this.api}/api/teams/${teamId}/members`);
   }
 }

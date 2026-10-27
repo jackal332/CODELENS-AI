@@ -75,7 +75,8 @@ public class AccountService {
         if (organizations.count() == 0) {
             organizations.save(OrganizationSettings.create(organizationName, email));
         }
-        UserAccount user = users.save(UserAccount.create(email, encoder.encode(password), displayName, Role.ADMIN, team));
+        // First user is TEAM_LEAD, they can then manage their team
+        UserAccount user = users.save(UserAccount.create(email, encoder.encode(password), displayName, Role.TEAM_LEAD, team));
         auditService.record(user.getId(), "USER_REGISTERED", "User", user.getId().toString(),
                 Map.of("organization", organizationName));
         return authService.issueTokens(user, UUID.randomUUID());

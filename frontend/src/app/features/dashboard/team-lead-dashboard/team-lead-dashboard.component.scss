@@ -121,6 +121,15 @@ h2 {
   }
 }
 
+// Menu item styling
+::ng-deep .warn {
+  color: #dc2626 !important;
+  
+  mat-icon {
+    color: #dc2626 !important;
+  }
+}
+
 @media (max-width: 900px) {
   .grid-2 {
     grid-template-columns: 1fr;

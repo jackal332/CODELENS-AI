@@ -65,9 +65,13 @@ public class AdminController {
     }
 
     @PatchMapping("/api/users/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','TEAM_LEAD')")
     public Map<String, Object> updateUser(@PathVariable UUID id, @RequestBody UserUpdateRequest request,
                                           @AuthenticationPrincipal AuthPrincipal principal) {
+        // Team leads can only update members in their own team
+        if (!principal.isAdmin()) {
+            workspace.ensureUserInTeam(id, principal.teamId());
+        }
         Role role = request.role() == null ? null : Role.valueOf(request.role());
         UserStatus status = request.status() == null
                 ? (request.enabled() == null ? null : (request.enabled() ? UserStatus.ACTIVE : UserStatus.DISABLED))
@@ -75,10 +79,29 @@ public class AdminController {
         return workspace.updateUser(id, role, status, request.teamId(), request.displayName(), principal.userId());
     }
 
+    @DeleteMapping("/api/users/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','TEAM_LEAD')")
+    public void deleteUser(@PathVariable UUID id, @AuthenticationPrincipal AuthPrincipal principal) {
+        // Team leads can only delete members from their own team
+        if (!principal.isAdmin()) {
+            workspace.ensureUserInTeam(id, principal.teamId());
+        }
+        workspace.deleteUser(id, principal.userId());
+    }
+
     @PostMapping("/api/invitations")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','TEAM_LEAD')")
     public Map<String, Object> invite(@RequestBody InviteRequest request,
                                       @AuthenticationPrincipal AuthPrincipal principal) {
+        // Validate TEAM_LEAD can only invite as DEVELOPER
+        if (!principal.isAdmin()) {
+            Role requestedRole = Role.valueOf(request.role());
+            if (requestedRole != Role.DEVELOPER) {
+                throw new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.FORBIDDEN,
+                        "Team leads can only invite members as DEVELOPER role");
+            }
+        }
         AccountService.InvitationCreated created = accounts.createInvitation(
                 principal.userId(), request.email(), Role.valueOf(request.role()), request.message());
         Map<String, Object> body = invitationView(created.invitation());
