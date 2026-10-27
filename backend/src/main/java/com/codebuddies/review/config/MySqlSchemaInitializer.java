@@ -1,0 +1,142 @@
+package com.codebuddies.review.config;
+
+import jakarta.persistence.EntityManagerFactory;
+import java.sql.Connection;
+import java.sql.DatabaseMetaData;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.LinkedHashSet;
+import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
+import javax.sql.DataSource;
+import org.hibernate.SessionFactory;
+import org.hibernate.engine.spi.SessionFactoryImplementor;
+import org.hibernate.persister.entity.EntityPersister;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+
+/**
+ * On startup: verify MySQL connectivity, ensure the schema/database exists,
+ * check every JPA-mapped table, and create any that are missing.
+ *
+ * <p>Runs before {@link DataSeeder}. Hibernate {@code ddl-auto} should be {@code none}
+ * so this component owns schema creation.
+ */
+@Component
+@Order(Ordered.HIGHEST_PRECEDENCE)
+public class MySqlSchemaInitializer implements ApplicationRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(MySqlSchemaInitializer.class);
+
+    private final DataSource dataSource;
+    private final EntityManagerFactory entityManagerFactory;
+
+    public MySqlSchemaInitializer(DataSource dataSource, EntityManagerFactory entityManagerFactory) {
+        this.dataSource = dataSource;
+        this.entityManagerFactory = entityManagerFactory;
+    }
+
+    @Override
+    public void run(ApplicationArguments args) {
+        assertMySql();
+        ensureDatabaseReady();
+
+        Set<String> expected = resolveExpectedTables();
+        Set<String> existing = loadExistingTables();
+        Set<String> missing = expected.stream()
+                .filter(t -> !existing.contains(t))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        if (missing.isEmpty()) {
+            log.info("MySQL schema check OK — all {} tables present: {}", expected.size(), expected);
+            return;
+        }
+
+        log.warn("MySQL tables missing ({}). Creating from JPA entity mappings: {}", missing.size(), missing);
+        SessionFactory sessionFactory = entityManagerFactory.unwrap(SessionFactory.class);
+        sessionFactory.getSchemaManager().exportMappedObjects(false);
+
+        Set<String> after = loadExistingTables();
+        Set<String> stillMissing = expected.stream()
+                .filter(t -> !after.contains(t))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        if (!stillMissing.isEmpty()) {
+            throw new IllegalStateException(
+                    "Failed to create required MySQL tables after schema export: " + stillMissing);
+        }
+
+        log.info("MySQL schema created successfully. Tables now present: {}", after);
+    }
+
+    private void assertMySql() {
+        try (Connection connection = dataSource.getConnection()) {
+            String product = connection.getMetaData().getDatabaseProductName();
+            if (product == null || !product.toLowerCase(Locale.ROOT).contains("mysql")) {
+                throw new IllegalStateException(
+                        "Expected MySQL datasource but connected to: " + product);
+            }
+            log.info("Connected to {} {}", product, connection.getMetaData().getDatabaseProductVersion());
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Unable to connect to MySQL datasource", ex);
+        }
+    }
+
+    private void ensureDatabaseReady() {
+        try (Connection connection = dataSource.getConnection();
+             Statement statement = connection.createStatement()) {
+            // No-op ping; createDatabaseIfNotExist on the JDBC URL handles missing DB.
+            statement.execute("SELECT 1");
+        } catch (SQLException ex) {
+            throw new IllegalStateException("MySQL database is not ready", ex);
+        }
+    }
+
+    private Set<String> resolveExpectedTables() {
+        SessionFactoryImplementor sessionFactory =
+                entityManagerFactory.unwrap(SessionFactoryImplementor.class);
+        Set<String> tables = new LinkedHashSet<>();
+        sessionFactory.getRuntimeMetamodels().getMappingMetamodel().forEachEntityDescriptor(
+                (EntityPersister persister) -> {
+                    String tableName = persister.getMappedTableDetails().getTableName();
+                    if (tableName != null && !tableName.isBlank()) {
+                        tables.add(normalize(tableName));
+                    }
+                });
+        if (tables.isEmpty()) {
+            throw new IllegalStateException("No JPA entity tables found to initialize");
+        }
+        return tables;
+    }
+
+    private Set<String> loadExistingTables() {
+        Set<String> tables = new LinkedHashSet<>();
+        try (Connection connection = dataSource.getConnection()) {
+            DatabaseMetaData metaData = connection.getMetaData();
+            String catalog = connection.getCatalog();
+            try (ResultSet rs = metaData.getTables(catalog, null, "%", new String[] {"TABLE"})) {
+                while (rs.next()) {
+                    tables.add(normalize(rs.getString("TABLE_NAME")));
+                }
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to list MySQL tables", ex);
+        }
+        return tables;
+    }
+
+    private static String normalize(String tableName) {
+        String name = tableName.trim();
+        if (name.startsWith("`") && name.endsWith("`") && name.length() > 1) {
+            name = name.substring(1, name.length() - 1);
+        }
+        return name.toLowerCase(Locale.ROOT);
+    }
+}

@@ -1,6 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { BaseChartDirective } from 'ng2-charts';
 import { ChartConfiguration } from 'chart.js';
@@ -20,7 +21,7 @@ import { catchError, map, switchMap } from 'rxjs/operators';
   selector: 'app-developer-dashboard',
   standalone: true,
   imports: [
-    RouterLink, MatButtonModule, MatTableModule, BaseChartDirective,
+    RouterLink, MatButtonModule, MatIconModule, MatTableModule, BaseChartDirective,
     StatCardComponent, SkeletonLoaderComponent, GateBadgeComponent, EmptyStateComponent,
   ],
   templateUrl: './developer-dashboard.component.html',
@@ -54,7 +55,7 @@ export class DeveloperDashboardComponent implements OnInit {
         this.topCategory = points[0]?.category || '—';
         this.issueChart = {
           labels: points.map((p) => p.category),
-          datasets: [{ data: points.map((p) => p.count), backgroundColor: '#22d3ee' }],
+          datasets: [{ data: points.map((p) => p.count), backgroundColor: '#059669' }],
         };
       },
     });
@@ -63,7 +64,7 @@ export class DeveloperDashboardComponent implements OnInit {
         const last = points.slice(-90);
         this.trendChart = {
           labels: last.map((p) => p.date),
-          datasets: [{ data: last.map((p) => p.avgScore), borderColor: '#14b8a6', tension: 0.3 }],
+          datasets: [{ data: last.map((p) => p.avgScore), borderColor: '#047857', tension: 0.3 }],
         };
         if (last.length >= 2) {
           this.improvement = Math.round(last[last.length - 1].avgScore - last[0].avgScore);

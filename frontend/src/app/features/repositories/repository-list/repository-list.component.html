@@ -5,13 +5,17 @@
       <p i18n>Connected repositories visible to your teams.</p>
     </div>
     @if (auth.hasRole('ADMIN', 'TEAM_LEAD')) {
-      <a mat-flat-button color="primary" routerLink="/repositories/connect" i18n>Connect repository</a>
+      <a mat-flat-button color="primary" routerLink="/repositories/connect" class="cta" i18n>
+        <mat-icon>link</mat-icon>
+        Connect repository
+      </a>
     }
   </header>
 
   <div class="filters">
     <mat-form-field appearance="outline">
       <mat-label i18n>Search</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
       <input matInput [formControl]="search" />
     </mat-form-field>
     <mat-form-field appearance="outline">
@@ -33,6 +37,7 @@
       message="Connect a GitHub repository to start reviewing pull requests."
       actionLabel="Connect repository"
       actionLink="/repositories/connect"
+      icon="folder_off"
     />
   } @else {
     <table mat-table [dataSource]="filtered" class="full panel">

@@ -7,9 +7,10 @@ import com.codebuddies.review.repo.TeamRepository;
 import com.codebuddies.review.repo.UserAccountRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Configuration
@@ -18,7 +19,8 @@ public class DataSeeder {
     private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
 
     @Bean
-    CommandLineRunner seedAdmin(UserAccountRepository users, TeamRepository teams,
+    @Order(100)
+    ApplicationRunner seedAdmin(UserAccountRepository users, TeamRepository teams,
                                 PasswordEncoder encoder, AppProperties properties) {
         return args -> {
             Team team = teams.findByName("Code Buddies").orElseGet(() -> teams.save(Team.create("Code Buddies")));

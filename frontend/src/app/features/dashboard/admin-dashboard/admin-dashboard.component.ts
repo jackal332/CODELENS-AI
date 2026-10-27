@@ -1,6 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { BaseChartDirective } from 'ng2-charts';
 import { ChartConfiguration } from 'chart.js';
@@ -17,7 +18,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
   selector: 'app-admin-dashboard',
   standalone: true,
   imports: [
-    RouterLink, MatButtonModule, MatTableModule, BaseChartDirective,
+    RouterLink, MatButtonModule, MatIconModule, MatTableModule, BaseChartDirective,
     StatCardComponent, SkeletonLoaderComponent, EmptyStateComponent, DatePipe, DecimalPipe,
   ],
   templateUrl: './admin-dashboard.component.html',
@@ -78,7 +79,7 @@ export class AdminDashboardComponent implements OnInit {
             {
               data: sliced.map((p) => p.avgScore),
               label: 'Avg quality',
-              borderColor: '#22d3ee',
+              borderColor: '#059669',
               tension: 0.3,
               fill: false,
             },

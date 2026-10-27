@@ -40,7 +40,7 @@ export class AnalyticsHomeComponent implements OnInit {
   turnaroundChart: ChartConfiguration<'line'>['data'] = {
     labels: [],
     datasets: [
-      { data: [], label: 'Turnaround (min)', borderColor: '#22d3ee', tension: 0.3 },
+      { data: [], label: 'Turnaround (min)', borderColor: '#059669', tension: 0.3 },
       { data: [], label: 'Target', borderColor: '#f59e0b', borderDash: [6, 4], pointRadius: 0 },
     ],
   };
@@ -63,7 +63,7 @@ export class AnalyticsHomeComponent implements OnInit {
         this.qualityChart = {
           labels: sliced.map((p) => p.date),
           datasets: [
-            { data: sliced.map((p) => p.avgScore), label: 'This period', borderColor: '#22d3ee', tension: 0.3 },
+            { data: sliced.map((p) => p.avgScore), label: 'This period', borderColor: '#059669', tension: 0.3 },
             ...(this.compare
               ? [{ data: prev.map((p) => p.avgScore), label: 'Last period', borderColor: '#64748b', tension: 0.3 }]
               : []),
@@ -75,7 +75,7 @@ export class AnalyticsHomeComponent implements OnInit {
             {
               data: sliced.map((_, i) => 40 + ((i * 7) % 25)),
               label: 'Turnaround (min)',
-              borderColor: '#22d3ee',
+              borderColor: '#059669',
               tension: 0.3,
             },
             {
@@ -95,7 +95,7 @@ export class AnalyticsHomeComponent implements OnInit {
       next: (points) => {
         this.issueChart = {
           labels: points.map((p) => p.category),
-          datasets: [{ data: points.map((p) => p.count), backgroundColor: '#14b8a6' }],
+          datasets: [{ data: points.map((p) => p.count), backgroundColor: '#047857' }],
         };
       },
     });

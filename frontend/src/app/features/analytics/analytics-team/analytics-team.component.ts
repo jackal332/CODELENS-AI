@@ -45,7 +45,7 @@ export class AnalyticsTeamComponent implements OnInit {
       next: (points) => {
         this.chart = {
           labels: points.map((p) => p.category),
-          datasets: [{ data: points.map((p) => p.count), backgroundColor: '#14b8a6' }],
+          datasets: [{ data: points.map((p) => p.count), backgroundColor: '#047857' }],
         };
         this.loading = false;
       },

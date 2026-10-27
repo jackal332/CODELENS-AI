@@ -1,13 +1,13 @@
 .shell {
   min-height: 100vh;
-  background: transparent;
+  background: #ffffff;
   display: flex;
   flex-direction: row;
 }
 
 .nav {
   width: 260px;
-  background: color-mix(in srgb, var(--cl-surface) 92%, #000);
+  background: #ffffff;
   border-right: 1px solid var(--cl-border);
   padding: 1rem 0.75rem;
   display: flex;
@@ -30,12 +30,18 @@
 .mark {
   width: 2.5rem;
   height: 2.5rem;
-  border-radius: 10px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
-  font-weight: 800;
-  background: linear-gradient(145deg, var(--cl-accent), #0e7490);
-  color: #042f2e;
+  background: linear-gradient(145deg, var(--cl-accent), var(--cl-accent-deep));
+  color: #ffffff;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cl-accent) 25%, transparent);
+
+  mat-icon {
+    font-size: 1.35rem;
+    width: 1.35rem;
+    height: 1.35rem;
+  }
 }
 
 .brand strong {
@@ -55,21 +61,41 @@
   flex-grow: 1;
 }
 
+::ng-deep .nav .mat-mdc-list-item {
+  border-radius: 10px;
+  margin-bottom: 0.2rem;
+}
+
+::ng-deep .nav .mdc-list-item__start {
+  margin-right: 0.65rem !important;
+  color: var(--cl-muted);
+}
+
+::ng-deep .nav a.active .mdc-list-item__start {
+  color: var(--cl-accent);
+}
+
 .top {
-  background: color-mix(in srgb, var(--cl-bg) 70%, transparent);
+  background: #ffffff;
   border-bottom: 1px solid var(--cl-border);
-  backdrop-filter: blur(8px);
 }
 
 .spacer {
   flex: 1;
 }
 
+.user-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .content {
-  padding: 1.5rem;
-  max-width: 1280px;
+  padding: 1.75rem 1.5rem 2.5rem;
+  max-width: var(--cl-page-max);
   margin: 0 auto;
   width: 100%;
+  background: #ffffff;
 }
 
 ::ng-deep mat-sidenav-content {
@@ -77,6 +103,7 @@
   display: flex;
   flex-direction: column;
   flex: 1;
+  background: #ffffff;
 }
 
 ::ng-deep main.content {
@@ -84,15 +111,15 @@
 }
 
 a.active {
-  background: color-mix(in srgb, var(--cl-accent) 18%, transparent) !important;
-  border-radius: 8px;
+  background: var(--cl-accent-soft) !important;
+  border-radius: 10px;
 }
 
 .sidebar-footer {
   margin-top: auto;
   padding: 1rem 0.75rem;
   border-top: 1px solid var(--cl-border);
-  background: color-mix(in srgb, var(--cl-surface) 92%, #000);
+  background: #ffffff;
 }
 
 .logout-button {
@@ -101,20 +128,25 @@ a.active {
   justify-content: flex-start;
   gap: 0.5rem;
   color: var(--cl-text);
-  border-radius: 8px;
+  border-radius: 10px;
   text-transform: none;
   font-weight: 500;
 }
 
 .logout-button:hover {
-  background: color-mix(in srgb, var(--cl-accent) 18%, transparent);
+  background: var(--cl-accent-soft);
 }
 
 @media (max-width: 800px) {
   .nav {
     width: 200px;
   }
+
   .content {
-    padding: 1rem;
+    padding: 1.25rem 1rem 2rem;
+  }
+
+  ::ng-deep mat-sidenav-content {
+    margin-left: 200px;
   }
 }

@@ -42,7 +42,7 @@ export class AnalyticsRepositoryComponent implements OnInit {
       next: (points) => {
         this.chart = {
           labels: points.map((p) => p.date),
-          datasets: [{ data: points.map((p) => p.avgScore), borderColor: '#22d3ee', tension: 0.3 }],
+          datasets: [{ data: points.map((p) => p.avgScore), borderColor: '#059669', tension: 0.3 }],
         };
         this.loading = false;
       },

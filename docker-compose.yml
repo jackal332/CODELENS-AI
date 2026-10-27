@@ -5,7 +5,7 @@ services:
       MYSQL_DATABASE: code_review
       MYSQL_USER: code_review
       MYSQL_PASSWORD: code_review
-      MYSQL_ROOT_PASSWORD: root
+      MYSQL_ROOT_PASSWORD: 66alb45nu@s
     ports:
       - "3306:3306"
     volumes:
@@ -20,8 +20,8 @@ services:
     image: phpmyadmin:latest
     environment:
       PMA_HOST: mysql
-      PMA_USER: code_review
-      PMA_PASSWORD: code_review
+      PMA_USER: root
+      PMA_PASSWORD: 66alb45nu@s
     ports:
       - "8081:80"
     depends_on:
@@ -45,10 +45,10 @@ services:
       ai-service:
         condition: service_started
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/code_review
-      SPRING_DATASOURCE_USERNAME: code_review
-      SPRING_DATASOURCE_PASSWORD: code_review
-      SPRING_JPA_HIBERNATE_DDL_AUTO: create-drop
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/code_review?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=utf8&connectionCollation=utf8mb4_unicode_ci&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: 66alb45nu@s
+      SPRING_JPA_HIBERNATE_DDL_AUTO: none
       APP_JWT_SECRET: change-me-to-a-64-char-random-string-for-local-dev-only-xxxx
       APP_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
       APP_AI_BASE_URL: http://ai-service:8000

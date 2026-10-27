@@ -6,9 +6,15 @@
     </div>
     <div class="actions">
       @if (openPrs[0]; as latest) {
-        <a mat-flat-button color="primary" [routerLink]="['/pull-requests', latest.id]" i18n>View latest PR</a>
+        <a mat-flat-button color="primary" [routerLink]="['/pull-requests', latest.id]" i18n>
+          <mat-icon>merge</mat-icon>
+          View latest PR
+        </a>
       }
-      <a mat-stroked-button routerLink="/notifications" i18n>Pending finding actions</a>
+      <a mat-stroked-button routerLink="/notifications" i18n>
+        <mat-icon>notification_important</mat-icon>
+        Pending finding actions
+      </a>
     </div>
   </header>
 
@@ -16,17 +22,21 @@
     <app-skeleton-loader [count]="4" />
   } @else {
     <div class="stats">
-      <app-stat-card label="My open PRs" [value]="openPrs.length" />
-      <app-stat-card label="Avg quality score" [value]="stats?.averageScore ?? '—'" />
-      <app-stat-card label="Top issue category" [value]="topCategory" />
-      <app-stat-card label="Improvement (trend)" [value]="(improvement >= 0 ? '+' : '') + improvement" />
+      <app-stat-card label="My open PRs" [value]="openPrs.length" icon="merge" />
+      <app-stat-card label="Avg quality score" [value]="stats?.averageScore ?? '—'" icon="grade" />
+      <app-stat-card label="Top issue category" [value]="topCategory" icon="category" />
+      <app-stat-card label="Improvement (trend)" [value]="(improvement >= 0 ? '+' : '') + improvement" icon="trending_up" />
     </div>
   }
 
   <div class="panel">
     <h2 i18n>My open PRs</h2>
     @if (!openPrs.length) {
-      <app-empty-state title="No open pull requests" message="When you open a PR in a connected repository, it will appear here." />
+      <app-empty-state
+        title="No open pull requests"
+        message="When you open a PR in a connected repository, it will appear here."
+        icon="merge"
+      />
     } @else {
       <table mat-table [dataSource]="openPrs" class="full">
         <ng-container matColumnDef="title">

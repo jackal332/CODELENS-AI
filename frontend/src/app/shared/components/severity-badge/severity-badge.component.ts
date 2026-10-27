@@ -18,24 +18,24 @@ import { NgClass } from '@angular/common';
         text-transform: uppercase;
       }
       .critical {
-        background: #3b0a0a;
-        color: #fecaca;
+        background: #fef2f2;
+        color: #991b1b;
       }
       .high {
-        background: #431407;
-        color: #fdba74;
+        background: #fff7ed;
+        color: #c2410c;
       }
       .medium {
-        background: #422006;
-        color: #fde68a;
+        background: #fffbeb;
+        color: #a16207;
       }
       .low {
-        background: #052e16;
-        color: #bbf7d0;
+        background: #ecfdf5;
+        color: #047857;
       }
       .info {
-        background: #082f49;
-        color: #bae6fd;
+        background: #ecfdf5;
+        color: #047857;
       }
     `,
   ],

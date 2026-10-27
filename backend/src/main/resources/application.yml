@@ -12,17 +12,24 @@ spring:
     name: review-platform
   
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/code_review}
-    username: ${SPRING_DATASOURCE_USERNAME:code_review}
-    password: ${SPRING_DATASOURCE_PASSWORD:code_review}
+    # MySQL 8 — createDatabaseIfNotExist creates the schema if the server is up but the DB is missing
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/code_review?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=utf8&connectionCollation=utf8mb4_unicode_ci&serverTimezone=UTC}
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:66alb45nu@s}
     driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME:com.mysql.cj.jdbc.Driver}
+    hikari:
+      pool-name: code-review-mysql
+      maximum-pool-size: ${SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE:10}
+      minimum-idle: ${SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE:2}
   
   # JPA/Hibernate Configuration
+  # ddl-auto=none: MySqlSchemaInitializer checks and creates all mapped tables on startup
   jpa:
     hibernate:
-      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:create-drop}
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:none}
     show-sql: ${SPRING_JPA_SHOW_SQL:false}
     open-in-view: ${SPRING_JPA_OPEN_IN_VIEW:false}
+    database-platform: org.hibernate.dialect.MySQLDialect
     properties:
       hibernate:
         jdbc:
@@ -30,7 +37,7 @@ spring:
         dialect: ${SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT:org.hibernate.dialect.MySQLDialect}
         format_sql: ${SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL:true}
   
-  # Flyway Database Migration
+  # Flyway kept off — schema is owned by MySqlSchemaInitializer + JPA entities
   flyway:
     enabled: ${SPRING_FLYWAY_ENABLED:false}
 

@@ -1,6 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { BaseChartDirective } from 'ng2-charts';
 import { ChartConfiguration } from 'chart.js';
@@ -19,7 +20,7 @@ import { catchError, map, switchMap } from 'rxjs/operators';
   selector: 'app-team-lead-dashboard',
   standalone: true,
   imports: [
-    RouterLink, MatButtonModule, MatTableModule, BaseChartDirective,
+    RouterLink, MatButtonModule, MatIconModule, MatTableModule, BaseChartDirective,
     StatCardComponent, SkeletonLoaderComponent, GateBadgeComponent, EmptyStateComponent,
   ],
   templateUrl: './team-lead-dashboard.component.html',
@@ -36,7 +37,7 @@ export class TeamLeadDashboardComponent implements OnInit {
   issueChart: ChartConfiguration<'bar'>['data'] = { labels: [], datasets: [] };
   throughputChart: ChartConfiguration<'bar'>['data'] = {
     labels: ['Opened', 'Reviewed', 'Merged'],
-    datasets: [{ data: [0, 0, 0], label: 'This week', backgroundColor: '#22d3ee' }],
+    datasets: [{ data: [0, 0, 0], label: 'This week', backgroundColor: '#059669' }],
   };
   chartOptions: ChartConfiguration<'bar'>['options'] = { responsive: true, plugins: { legend: { display: false } } };
   columns = ['title', 'authorLogin', 'qualityScore', 'gateResult'];
@@ -50,7 +51,7 @@ export class TeamLeadDashboardComponent implements OnInit {
       next: (points: IssueFrequencyPoint[]) => {
         this.issueChart = {
           labels: points.map((p) => p.category),
-          datasets: [{ data: points.map((p) => p.count), backgroundColor: '#14b8a6' }],
+          datasets: [{ data: points.map((p) => p.count), backgroundColor: '#047857' }],
         };
       },
     });
@@ -72,7 +73,7 @@ export class TeamLeadDashboardComponent implements OnInit {
         datasets: [{
           data: [opened, this.stats?.reviewsCompleted || 0, merged],
           label: 'This week',
-          backgroundColor: ['#22d3ee', '#14b8a6', '#0ea5e9'],
+          backgroundColor: ['#059669', '#047857', '#34d399'],
         }],
       };
     });

@@ -1,5 +1,7 @@
 package com.codebuddies.review.config;
 
+import java.io.InputStream;
+
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -18,7 +20,7 @@ public class NoOpJavaMailSender implements JavaMailSender {
     }
 
     @Override
-    public MimeMessage createMimeMessage(String messageID) {
+    public MimeMessage createMimeMessage(InputStream contentStream) throws MailException {
         return null;
     }
 

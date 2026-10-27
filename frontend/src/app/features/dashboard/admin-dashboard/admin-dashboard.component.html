@@ -5,10 +5,22 @@
       <p i18n>Organization-wide review health and activity.</p>
     </div>
     <div class="actions">
-      <a mat-stroked-button routerLink="/repositories/connect" i18n>Connect repository</a>
-      <a mat-stroked-button routerLink="/settings/users" i18n>Invite member</a>
-      <a mat-stroked-button routerLink="/audit-log" i18n>View audit log</a>
-      <a mat-flat-button color="primary" routerLink="/settings/api-keys" i18n>Manage API keys</a>
+      <a mat-stroked-button routerLink="/repositories/connect" i18n>
+        <mat-icon>link</mat-icon>
+        Connect repository
+      </a>
+      <a mat-stroked-button routerLink="/settings/users" i18n>
+        <mat-icon>person_add</mat-icon>
+        Invite member
+      </a>
+      <a mat-stroked-button routerLink="/audit-log" i18n>
+        <mat-icon>history</mat-icon>
+        View audit log
+      </a>
+      <a mat-flat-button color="primary" routerLink="/settings/api-keys" i18n>
+        <mat-icon>vpn_key</mat-icon>
+        Manage API keys
+      </a>
     </div>
   </header>
 
@@ -16,11 +28,11 @@
     <app-skeleton-loader [count]="4" />
   } @else if (stats) {
     <div class="stats">
-      <app-stat-card label="Connected repositories" [value]="repositories.length" />
-      <app-stat-card label="PRs reviewed" [value]="stats.reviewsCompleted" hint="This period" />
-      <app-stat-card label="Avg quality score" [value]="(stats.averageScore | number:'1.0-1') || '—'" />
-      <app-stat-card label="Open critical findings" [value]="stats.openCriticalFindings" />
-      <app-stat-card label="Total findings" [value]="stats.totalFindings" />
+      <app-stat-card label="Connected repositories" [value]="repositories.length" icon="folder_open" />
+      <app-stat-card label="PRs reviewed" [value]="stats.reviewsCompleted" hint="This period" icon="rate_review" />
+      <app-stat-card label="Avg quality score" [value]="(stats.averageScore | number:'1.0-1') || '—'" icon="grade" />
+      <app-stat-card label="Open critical findings" [value]="stats.openCriticalFindings" icon="priority_high" />
+      <app-stat-card label="Total findings" [value]="stats.totalFindings" icon="bug_report" />
     </div>
   }
 
@@ -35,7 +47,13 @@
     @if (chartData.labels?.length) {
       <canvas baseChart [data]="chartData" [options]="chartOptions" type="line"></canvas>
     } @else {
-      <app-empty-state title="No trend data yet" message="Complete a few PR reviews to populate org-wide quality trends." actionLabel="Connect a repository" actionLink="/repositories/connect" />
+      <app-empty-state
+        title="No trend data yet"
+        message="Complete a few PR reviews to populate org-wide quality trends."
+        actionLabel="Connect a repository"
+        actionLink="/repositories/connect"
+        icon="show_chart"
+      />
     }
   </div>
 
@@ -43,7 +61,13 @@
     <div class="panel">
       <h2 i18n>Repository health</h2>
       @if (!repositories.length) {
-        <app-empty-state title="No repositories" message="Connect a repository to get started." actionLabel="Connect" actionLink="/repositories/connect" />
+        <app-empty-state
+          title="No repositories"
+          message="Connect a repository to get started."
+          actionLabel="Connect"
+          actionLink="/repositories/connect"
+          icon="folder_off"
+        />
       } @else {
         <table mat-table [dataSource]="repositories" class="mat-elevation-z0 full">
           <ng-container matColumnDef="fullName">

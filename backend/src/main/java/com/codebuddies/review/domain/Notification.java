@@ -24,7 +24,7 @@ public class Notification {
     @Column(nullable = false, columnDefinition = "text")
     private String body;
 
-    @Column(nullable = false)
+    @Column(name = "`read`", nullable = false)
     private boolean read;
 
     @Column(name = "created_at", nullable = false)

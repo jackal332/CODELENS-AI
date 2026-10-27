@@ -5,8 +5,14 @@
       <p i18n>Throughput, risk, and recurring issues for your team.</p>
     </div>
     <div class="actions">
-      <a mat-stroked-button routerLink="/repositories" i18n>Configure repository</a>
-      <a mat-flat-button color="primary" routerLink="/analytics" i18n>Full team report</a>
+      <a mat-stroked-button routerLink="/repositories" i18n>
+        <mat-icon>tune</mat-icon>
+        Configure repository
+      </a>
+      <a mat-flat-button color="primary" routerLink="/analytics" i18n>
+        <mat-icon>insights</mat-icon>
+        Full team report
+      </a>
     </div>
   </header>
 
@@ -14,10 +20,10 @@
     <app-skeleton-loader [count]="4" />
   } @else if (stats) {
     <div class="stats">
-      <app-stat-card label="Reviews completed" [value]="stats.reviewsCompleted" />
-      <app-stat-card label="Avg quality score" [value]="stats.averageScore" />
-      <app-stat-card label="Open critical" [value]="stats.openCriticalFindings" />
-      <app-stat-card label="Flagged PRs" [value]="flagged.length" />
+      <app-stat-card label="Reviews completed" [value]="stats.reviewsCompleted" icon="rate_review" />
+      <app-stat-card label="Avg quality score" [value]="stats.averageScore" icon="grade" />
+      <app-stat-card label="Open critical" [value]="stats.openCriticalFindings" icon="priority_high" />
+      <app-stat-card label="Flagged PRs" [value]="flagged.length" icon="flag" />
     </div>
   }
 
@@ -31,7 +37,7 @@
       @if (issueChart.labels?.length) {
         <canvas baseChart [data]="issueChart" [options]="chartOptions" type="bar"></canvas>
       } @else {
-        <app-empty-state title="No issue data" message="Findings will appear here once reviews complete." />
+        <app-empty-state title="No issue data" message="Findings will appear here once reviews complete." icon="bug_report" />
       }
     </div>
   </div>
@@ -39,7 +45,7 @@
   <div class="panel">
     <h2 i18n>Flagged high-risk PRs</h2>
     @if (!flagged.length) {
-      <app-empty-state title="No flagged PRs" message="High-risk pull requests awaiting attention will show here." />
+      <app-empty-state title="No flagged PRs" message="High-risk pull requests awaiting attention will show here." icon="flag" />
     } @else {
       <table mat-table [dataSource]="flagged" class="full">
         <ng-container matColumnDef="title">
