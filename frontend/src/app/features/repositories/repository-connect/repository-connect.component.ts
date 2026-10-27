@@ -1,11 +1,11 @@
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { MatStepperModule } from '@angular/material/stepper';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatRadioModule } from '@angular/material/radio';
+import { MatIconModule } from '@angular/material/icon';
 import { RepositoryService } from '../../../core/services/repository.service';
 import { ToastrService } from 'ngx-toastr';
 
@@ -13,8 +13,13 @@ import { ToastrService } from 'ngx-toastr';
   selector: 'app-repository-connect',
   standalone: true,
   imports: [
-    ReactiveFormsModule, RouterLink, MatFormFieldModule,
-    MatInputModule, MatButtonModule, MatRadioModule, MatIconModule,
+    ReactiveFormsModule,
+    RouterLink,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    MatRadioModule,
+    MatIconModule,
   ],
   templateUrl: './repository-connect.component.html',
   styleUrl: './repository-connect.component.scss',
