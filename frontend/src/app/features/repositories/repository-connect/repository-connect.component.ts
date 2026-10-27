@@ -13,8 +13,8 @@ import { ToastrService } from 'ngx-toastr';
   selector: 'app-repository-connect',
   standalone: true,
   imports: [
-    ReactiveFormsModule, RouterLink, MatStepperModule, MatFormFieldModule,
-    MatInputModule, MatButtonModule, MatRadioModule,
+    ReactiveFormsModule, RouterLink, MatFormFieldModule,
+    MatInputModule, MatButtonModule, MatRadioModule, MatIconModule,
   ],
   templateUrl: './repository-connect.component.html',
   styleUrl: './repository-connect.component.scss',
