@@ -35,6 +35,9 @@ export class RepositoryConnectComponent {
 
   readonly providerForm = this.fb.nonNullable.group({
     provider: ['github', Validators.required],
+  });
+
+  readonly methodForm = this.fb.nonNullable.group({
     method: ['pat', Validators.required],
   });
 
@@ -50,7 +53,8 @@ export class RepositoryConnectComponent {
       this.repoForm.controls.fullName.markAsTouched();
       return;
     }
-    window.location.href = this.repos.oauthAuthorizeUrl('github', fullName);
+    const provider = this.providerForm.value.provider as 'github' | 'gitlab';
+    window.location.href = this.repos.oauthAuthorizeUrl(provider, fullName);
   }
 
   connect(): void {
@@ -60,10 +64,11 @@ export class RepositoryConnectComponent {
     }
     this.saving = true;
     const value = this.repoForm.getRawValue();
+    const provider = this.providerForm.value.provider as 'github' | 'gitlab';
     this.repos
       .connect({
         fullName: value.fullName,
-        htmlUrl: value.htmlUrl || `https://github.com/${value.fullName}`,
+        htmlUrl: value.htmlUrl || `https://${provider === 'gitlab' ? 'gitlab.com' : 'github.com'}/${value.fullName}`,
         accessToken: value.accessToken || undefined,
       })
       .subscribe({

@@ -6,8 +6,8 @@
     </div>
 
     <div class="connect-form">
+      <!-- Provider Selection -->
       <form [formGroup]="providerForm">
-        <!-- Provider Selection -->
         <div class="form-section">
           <label class="section-label" i18n>Provider</label>
           <div class="radio-group">
@@ -19,8 +19,10 @@
             </mat-radio-button>
           </div>
         </div>
+      </form>
 
-        <!-- Authentication Method -->
+      <!-- Authentication Method -->
+      <form [formGroup]="methodForm">
         <div class="form-section">
           <label class="section-label" i18n>Authentication method</label>
           <div class="radio-group">
@@ -54,7 +56,7 @@
         </div>
 
         <!-- Token or OAuth -->
-        @if (providerForm.value.method === 'pat') {
+        @if (methodForm.value.method === 'pat') {
           <div class="form-section">
             <label class="section-label" i18n>Authentication</label>
             <mat-form-field appearance="outline" class="full-width">
