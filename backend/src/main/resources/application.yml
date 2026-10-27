@@ -89,6 +89,8 @@ app:
     max-ai-files: ${APP_REVIEW_MAX_AI_FILES:60}
     max-ai-lines: ${APP_REVIEW_MAX_AI_LINES:3000}
 
+  public-base-url: ${APP_PUBLIC_BASE_URL:http://localhost:4200}
+
 # ============================================================================
 # Database Seeding Configuration
 # ============================================================================

@@ -49,6 +49,25 @@ public class UserAccount {
     @Column(name = "locked_until")
     private Instant lockedUntil;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private UserStatus status = UserStatus.ACTIVE;
+
+    @Column(name = "job_title")
+    private String jobTitle;
+
+    @Column
+    private String timezone;
+
+    @Column
+    private String theme;
+
+    @Column(name = "default_landing_page")
+    private String defaultLandingPage;
+
+    @Column(name = "last_active_at")
+    private Instant lastActiveAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -63,14 +82,20 @@ public class UserAccount {
         user.displayName = displayName;
         user.role = role;
         user.team = team;
+        user.status = UserStatus.ACTIVE;
         user.failedLoginAttempts = 0;
         user.createdAt = Instant.now();
         user.updatedAt = user.createdAt;
+        user.lastActiveAt = user.createdAt;
         return user;
     }
 
     public boolean isLocked() {
         return lockedUntil != null && Instant.now().isBefore(lockedUntil);
+    }
+
+    public boolean isDisabled() {
+        return status == UserStatus.DISABLED;
     }
 
     public void registerFailedLogin() {
@@ -84,7 +109,48 @@ public class UserAccount {
     public void registerSuccessfulLogin() {
         failedLoginAttempts = 0;
         lockedUntil = null;
+        lastActiveAt = Instant.now();
         updatedAt = Instant.now();
+    }
+
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName;
+        this.updatedAt = Instant.now();
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+        this.updatedAt = Instant.now();
+    }
+
+    public void setRole(Role role) {
+        this.role = role;
+        this.updatedAt = Instant.now();
+    }
+
+    public void setStatus(UserStatus status) {
+        this.status = status;
+        this.updatedAt = Instant.now();
+    }
+
+    public void setJobTitle(String jobTitle) {
+        this.jobTitle = jobTitle;
+        this.updatedAt = Instant.now();
+    }
+
+    public void setTimezone(String timezone) {
+        this.timezone = timezone;
+        this.updatedAt = Instant.now();
+    }
+
+    public void setTheme(String theme) {
+        this.theme = theme;
+        this.updatedAt = Instant.now();
+    }
+
+    public void setDefaultLandingPage(String defaultLandingPage) {
+        this.defaultLandingPage = defaultLandingPage;
+        this.updatedAt = Instant.now();
     }
 
     public UUID getId() {
@@ -138,5 +204,33 @@ public class UserAccount {
 
     public Instant getLockedUntil() {
         return lockedUntil;
+    }
+
+    public UserStatus getStatus() {
+        return status == null ? UserStatus.ACTIVE : status;
+    }
+
+    public String getJobTitle() {
+        return jobTitle;
+    }
+
+    public String getTimezone() {
+        return timezone;
+    }
+
+    public String getTheme() {
+        return theme;
+    }
+
+    public String getDefaultLandingPage() {
+        return defaultLandingPage;
+    }
+
+    public Instant getLastActiveAt() {
+        return lastActiveAt;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
     }
 }

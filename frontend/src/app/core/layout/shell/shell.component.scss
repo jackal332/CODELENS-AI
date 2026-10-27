@@ -1,14 +1,15 @@
 .shell {
   min-height: 100vh;
-  background: #ffffff;
+  background: var(--cl-bg);
   display: flex;
   flex-direction: row;
 }
 
 .nav {
   width: 260px;
-  background: #ffffff;
-  border-right: 1px solid var(--cl-border);
+  background: #07140f;
+  color: #e8f5ef;
+  border-right: 1px solid rgba(232, 245, 239, 0.08);
   padding: 1rem 0.75rem;
   display: flex;
   flex-direction: column;
@@ -51,10 +52,18 @@
 }
 
 .brand small {
-  color: var(--cl-muted);
+  color: #86efac;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   font-size: 0.65rem;
+}
+
+.nav-label {
+  margin: 1rem 0.75rem 0.35rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7d9b8d;
 }
 
 ::ng-deep .nav mat-nav-list {
@@ -66,9 +75,13 @@
   margin-bottom: 0.2rem;
 }
 
+::ng-deep .nav .mat-mdc-list-item {
+  color: #d7eee4 !important;
+}
+
 ::ng-deep .nav .mdc-list-item__start {
   margin-right: 0.65rem !important;
-  color: var(--cl-muted);
+  color: #9fbfb0;
 }
 
 ::ng-deep .nav a.active .mdc-list-item__start {
@@ -78,6 +91,29 @@
 .top {
   background: #ffffff;
   border-bottom: 1px solid var(--cl-border);
+  min-height: 64px;
+  gap: 0.75rem;
+}
+
+.live {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  color: var(--cl-muted);
+  padding-left: 0.5rem;
+}
+
+.pulse {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18);
+}
+
+.sep {
+  opacity: 0.45;
 }
 
 .spacer {
@@ -95,7 +131,7 @@
   max-width: var(--cl-page-max);
   margin: 0 auto;
   width: 100%;
-  background: #ffffff;
+  background: transparent;
 }
 
 ::ng-deep mat-sidenav-content {
@@ -103,7 +139,7 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  background: #ffffff;
+  background: var(--cl-bg);
 }
 
 ::ng-deep main.content {
@@ -111,15 +147,15 @@
 }
 
 a.active {
-  background: var(--cl-accent-soft) !important;
+  background: rgba(16, 185, 129, 0.16) !important;
   border-radius: 10px;
 }
 
 .sidebar-footer {
   margin-top: auto;
   padding: 1rem 0.75rem;
-  border-top: 1px solid var(--cl-border);
-  background: #ffffff;
+  border-top: 1px solid rgba(232, 245, 239, 0.08);
+  background: transparent;
 }
 
 .logout-button {
@@ -127,7 +163,7 @@ a.active {
   display: flex;
   justify-content: flex-start;
   gap: 0.5rem;
-  color: var(--cl-text);
+  color: #e8f5ef;
   border-radius: 10px;
   text-transform: none;
   font-weight: 500;

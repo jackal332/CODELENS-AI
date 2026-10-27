@@ -13,4 +13,6 @@ public interface ConnectedRepositoryRepository extends JpaRepository<ConnectedRe
     List<ConnectedRepository> findByTeamIdAndConnectedTrue(UUID teamId);
 
     List<ConnectedRepository> findByConnectedTrue();
+
+    List<ConnectedRepository> findByTeamId(UUID teamId);
 }

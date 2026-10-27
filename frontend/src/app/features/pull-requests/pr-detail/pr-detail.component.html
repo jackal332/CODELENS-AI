@@ -5,9 +5,12 @@
     <section class="detail">
       <header class="head">
         <div>
-          <h1 i18n>PR review</h1>
+          <h1 i18n>PR quality gate</h1>
           <p class="muted">
-            {{ review.commitSha | slice: 0 : 8 }} · {{ review.status }}
+            <span class="mono">{{ review.commitSha | slice: 0 : 8 }}</span>
+            · {{ review.status }}
+            · static {{ review.staticStatus }}
+            · AI {{ review.aiStatus }}
             @if (refreshing$ | async) {
               <mat-spinner diameter="16" class="inline"></mat-spinner>
             }

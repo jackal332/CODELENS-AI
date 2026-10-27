@@ -11,6 +11,7 @@
       </div>
     </div>
     <mat-nav-list>
+      <p class="nav-label">Workspace</p>
       <a mat-list-item routerLink="/dashboard" routerLinkActive="active" i18n>
         <mat-icon matListItemIcon>dashboard</mat-icon>
         <span matListItemTitle>Dashboard</span>
@@ -29,10 +30,25 @@
         <mat-icon matListItemIcon>notifications</mat-icon>
         <span matListItemTitle>Notifications</span>
       </a>
+      <p class="nav-label">Operations</p>
       @if (auth.hasRole('ADMIN') || auth.hasRole('TEAM_LEAD')) {
         <a mat-list-item routerLink="/audit-log" routerLinkActive="active" i18n>
           <mat-icon matListItemIcon>history</mat-icon>
           <span matListItemTitle>Audit log</span>
+        </a>
+      }
+      @if (auth.hasRole('ADMIN')) {
+        <a mat-list-item routerLink="/settings/users" routerLinkActive="active">
+          <mat-icon matListItemIcon>group</mat-icon>
+          <span matListItemTitle>People</span>
+        </a>
+        <a mat-list-item routerLink="/settings/organization" routerLinkActive="active">
+          <mat-icon matListItemIcon>apartment</mat-icon>
+          <span matListItemTitle>Organization</span>
+        </a>
+        <a mat-list-item routerLink="/settings/api-keys" routerLinkActive="active">
+          <mat-icon matListItemIcon>vpn_key</mat-icon>
+          <span matListItemTitle>API keys</span>
         </a>
       }
       <a mat-list-item routerLink="/settings/profile" routerLinkActive="active" i18n>
@@ -50,6 +66,14 @@
 
   <mat-sidenav-content>
     <mat-toolbar class="top">
+      <div class="live">
+        <span class="pulse" aria-hidden="true"></span>
+        <span>Live workspace</span>
+        <span class="sep">·</span>
+        <span>{{ auth.profile()?.teamName || 'CodeLens' }}</span>
+        <span class="sep">·</span>
+        <span class="mono">{{ auth.profile()?.email }}</span>
+      </div>
       <span class="spacer"></span>
       <app-notification-bell />
       <button mat-button [matMenuTriggerFor]="userMenu" class="user-btn">

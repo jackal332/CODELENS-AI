@@ -36,4 +36,24 @@ public class LoginAttempt {
         attempt.createdAt = Instant.now();
         return attempt;
     }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public boolean isSuccess() {
+        return success;
+    }
+
+    public String getIpAddress() {
+        return ipAddress;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
 }

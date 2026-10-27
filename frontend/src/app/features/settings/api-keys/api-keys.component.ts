@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -9,41 +9,40 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { inject } from '@angular/core';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
-
-interface ApiKeyRow {
-  id: string;
-  name: string;
-  scope: string;
-  createdAt: string;
-  prefix: string;
-}
+import { ApiTokenRow, WorkspaceService } from '../../../core/services/workspace.service';
 
 @Component({
   selector: 'app-api-keys',
   standalone: true,
   imports: [
-    ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule,
-    MatButtonModule, MatTableModule, MatDialogModule,
+    ReactiveFormsModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatButtonModule,
+    MatTableModule,
+    MatDialogModule,
   ],
   template: `
     <section>
-      <h1 i18n>API keys & webhook secrets</h1>
+      <h1>API keys</h1>
+      <p class="muted">Tokens are shown once. We store only a SHA-256 hash and a prefix.</p>
       <form class="panel" [formGroup]="form" (ngSubmit)="generate()">
-        <h2 i18n>Generate API key</h2>
+        <h2>Generate API key</h2>
         <div class="row">
           <mat-form-field appearance="outline">
-            <mat-label i18n>Name</mat-label>
+            <mat-label>Name</mat-label>
             <input matInput formControlName="name" />
           </mat-form-field>
           <mat-form-field appearance="outline">
-            <mat-label i18n>Scope</mat-label>
+            <mat-label>Scope</mat-label>
             <mat-select formControlName="scope">
-              <mat-option value="read" i18n>Read</mat-option>
-              <mat-option value="write" i18n>Write</mat-option>
-              <mat-option value="admin" i18n>Admin</mat-option>
+              <mat-option value="read">Read</mat-option>
+              <mat-option value="write">Write</mat-option>
+              <mat-option value="admin">Admin</mat-option>
             </mat-select>
           </mat-form-field>
-          <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid" i18n>Generate</button>
+          <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid">Generate</button>
         </div>
         @if (revealed) {
           <code class="secret">{{ revealed }}</code>
@@ -53,87 +52,101 @@ interface ApiKeyRow {
       <div class="panel">
         <table mat-table [dataSource]="keys" class="full">
           <ng-container matColumnDef="name">
-            <th mat-header-cell *matHeaderCellDef i18n>Name</th>
+            <th mat-header-cell *matHeaderCellDef>Name</th>
             <td mat-cell *matCellDef="let k">{{ k.name }}</td>
           </ng-container>
           <ng-container matColumnDef="scope">
-            <th mat-header-cell *matHeaderCellDef i18n>Scope</th>
-            <td mat-cell *matCellDef="let k">{{ k.scope }}</td>
+            <th mat-header-cell *matHeaderCellDef>Scope</th>
+            <td mat-cell *matCellDef="let k">{{ k.scope || k.scopes }}</td>
           </ng-container>
           <ng-container matColumnDef="prefix">
-            <th mat-header-cell *matHeaderCellDef i18n>Prefix</th>
+            <th mat-header-cell *matHeaderCellDef>Prefix</th>
             <td mat-cell *matCellDef="let k">{{ k.prefix }}…</td>
           </ng-container>
           <ng-container matColumnDef="actions">
             <th mat-header-cell *matHeaderCellDef></th>
             <td mat-cell *matCellDef="let k">
-              <button mat-button color="warn" (click)="revoke(k)" i18n>Revoke</button>
+              <button mat-button color="warn" (click)="revoke(k)">Revoke</button>
             </td>
           </ng-container>
           <tr mat-header-row *matHeaderRowDef="columns"></tr>
           <tr mat-row *matRowDef="let row; columns: columns"></tr>
         </table>
       </div>
-
-      <div class="panel">
-        <h2 i18n>Webhook secret</h2>
-        <p>•••••••••••••••• <button mat-stroked-button type="button" (click)="rotateWebhook()" i18n>Rotate</button></p>
-      </div>
     </section>
   `,
   styles: [
     `
-      h1 { font-family: var(--cl-display); }
-      .panel { border: 1px solid var(--cl-border); border-radius: 12px; padding: 1rem; margin: 1rem 0; background: color-mix(in srgb, var(--cl-surface) 90%, transparent); }
+      h1, h2 { font-family: var(--cl-display); }
+      .muted { color: var(--cl-muted); }
+      .panel {
+        border: 1px solid var(--cl-border);
+        border-radius: 12px;
+        padding: 1rem;
+        margin: 1rem 0;
+        background: var(--cl-surface);
+      }
       .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
-      .secret { display: block; margin-top: 0.75rem; padding: 0.75rem; background: #0f172a; border-radius: 8px; word-break: break-all; }
+      .secret {
+        display: block;
+        margin-top: 0.75rem;
+        padding: 0.75rem;
+        background: #0f172a;
+        color: #bbf7d0;
+        border-radius: 8px;
+        word-break: break-all;
+      }
       .full { width: 100%; }
     `,
   ],
 })
-export class ApiKeysComponent {
+export class ApiKeysComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly toastr = inject(ToastrService);
   private readonly dialog = inject(MatDialog);
+  private readonly workspace = inject(WorkspaceService);
   revealed = '';
-  keys: ApiKeyRow[] = [];
+  keys: ApiTokenRow[] = [];
   columns = ['name', 'scope', 'prefix', 'actions'];
   readonly form = this.fb.nonNullable.group({
     name: ['', Validators.required],
     scope: ['read', Validators.required],
   });
 
-  generate(): void {
-    const { name, scope } = this.form.getRawValue();
-    const token = 'cl_' + crypto.randomUUID().replace(/-/g, '');
-    this.revealed = token;
-    this.keys = [
-      {
-        id: crypto.randomUUID(),
-        name,
-        scope,
-        createdAt: new Date().toISOString(),
-        prefix: token.slice(0, 10),
-      },
-      ...this.keys,
-    ];
-    this.toastr.success('API key generated — copy it now');
-    this.form.reset({ name: '', scope: 'read' });
+  ngOnInit(): void {
+    this.reload();
   }
 
-  revoke(key: ApiKeyRow): void {
+  reload(): void {
+    this.workspace.listTokens().subscribe({ next: (keys) => (this.keys = keys.filter((k) => !k.revokedAt)) });
+  }
+
+  generate(): void {
+    const { name, scope } = this.form.getRawValue();
+    this.workspace.createToken(name, scope, true).subscribe({
+      next: (token) => {
+        this.revealed = token.token || '';
+        this.toastr.success('API key generated — copy it now');
+        this.form.reset({ name: '', scope: 'read' });
+        this.reload();
+      },
+      error: (err) => this.toastr.error(err?.error?.error || 'Could not create token'),
+    });
+  }
+
+  revoke(key: ApiTokenRow): void {
     const ref = this.dialog.open(ConfirmDialogComponent, {
       data: { title: 'Revoke API key', message: `Revoke ${key.name}?`, danger: true, confirmLabel: 'Revoke' },
     });
     ref.afterClosed().subscribe((ok) => {
       if (ok) {
-        this.keys = this.keys.filter((k) => k.id !== key.id);
-        this.toastr.info('API key revoked');
+        this.workspace.revokeToken(key.id).subscribe({
+          next: () => {
+            this.toastr.info('API key revoked');
+            this.reload();
+          },
+        });
       }
     });
-  }
-
-  rotateWebhook(): void {
-    this.toastr.success('Webhook secret rotated (masked view)');
   }
 }

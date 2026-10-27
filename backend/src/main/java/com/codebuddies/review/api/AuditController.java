@@ -24,7 +24,7 @@ public class AuditController {
     }
 
     @GetMapping("/api/audit-log")
-    @PreAuthorize("hasRole('ADMIN')")
+        @PreAuthorize("hasAnyRole('ADMIN','TEAM_LEAD')")
     public Page<AuditLog> query(@RequestParam(required = false) UUID userId,
                                 @RequestParam(required = false) String action,
                                 @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -8,51 +8,66 @@ import { MatTableModule } from '@angular/material/table';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ToastrService } from 'ngx-toastr';
 import { inject } from '@angular/core';
-import { PaginatedTableComponent } from '../../../shared/components/paginated-table/paginated-table.component';
 import { DatePipe } from '@angular/common';
-
-interface UserRow {
-  id: string;
-  email: string;
-  role: string;
-  enabled: boolean;
-  lastActive: string;
-}
+import { UserRole } from '../../../core/models';
+import { Invitation, WorkspaceService, WorkspaceUser } from '../../../core/services/workspace.service';
 
 @Component({
   selector: 'app-users',
   standalone: true,
   imports: [
-    ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule,
-    MatTableModule, MatSlideToggleModule, PaginatedTableComponent, DatePipe,
+    ReactiveFormsModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatButtonModule,
+    MatTableModule,
+    MatSlideToggleModule,
+    DatePipe,
   ],
   template: `
     <section>
-      <h1 i18n>User & role management</h1>
+      <header class="head">
+        <div>
+          <h1>People & access</h1>
+          <p class="muted">Invite teammates, change roles, and disable accounts without deleting audit history.</p>
+        </div>
+      </header>
       <form class="panel row" [formGroup]="invite" (ngSubmit)="sendInvite()">
         <mat-form-field appearance="outline">
-          <mat-label i18n>Invite email</mat-label>
+          <mat-label>Invite email</mat-label>
           <input matInput formControlName="email" />
         </mat-form-field>
         <mat-form-field appearance="outline">
-          <mat-label i18n>Role</mat-label>
+          <mat-label>Role</mat-label>
           <mat-select formControlName="role">
             <mat-option value="DEVELOPER">Developer</mat-option>
             <mat-option value="TEAM_LEAD">Team Lead</mat-option>
             <mat-option value="ADMIN">Admin</mat-option>
           </mat-select>
         </mat-form-field>
-        <button mat-flat-button color="primary" type="submit" [disabled]="invite.invalid" i18n>Invite</button>
+        <mat-form-field appearance="outline" class="grow">
+          <mat-label>Message (optional)</mat-label>
+          <input matInput formControlName="message" />
+        </mat-form-field>
+        <button mat-flat-button color="primary" type="submit" [disabled]="invite.invalid || inviting">Invite</button>
       </form>
+      @if (lastInviteUrl) {
+        <p class="invite-url">Invite link (copy now): <code>{{ lastInviteUrl }}</code></p>
+      }
 
-      <app-paginated-table [total]="users.length" [pageIndex]="pageIndex" [pageSize]="pageSize" (pageChange)="onPage($event)">
-        <table mat-table [dataSource]="pageRows" class="full panel">
+      <div class="panel">
+        <h2>Members</h2>
+        <table mat-table [dataSource]="users" class="full">
           <ng-container matColumnDef="email">
-            <th mat-header-cell *matHeaderCellDef i18n>Email</th>
-            <td mat-cell *matCellDef="let u">{{ u.email }}</td>
+            <th mat-header-cell *matHeaderCellDef>Email</th>
+            <td mat-cell *matCellDef="let u">
+              <strong>{{ u.displayName }}</strong>
+              <div class="muted">{{ u.email }}</div>
+            </td>
           </ng-container>
           <ng-container matColumnDef="role">
-            <th mat-header-cell *matHeaderCellDef i18n>Role</th>
+            <th mat-header-cell *matHeaderCellDef>Role</th>
             <td mat-cell *matCellDef="let u">
               <mat-select [value]="u.role" (selectionChange)="changeRole(u, $event.value)">
                 <mat-option value="DEVELOPER">Developer</mat-option>
@@ -61,76 +76,142 @@ interface UserRow {
               </mat-select>
             </td>
           </ng-container>
+          <ng-container matColumnDef="team">
+            <th mat-header-cell *matHeaderCellDef>Team</th>
+            <td mat-cell *matCellDef="let u">{{ u.teamName || '—' }}</td>
+          </ng-container>
           <ng-container matColumnDef="enabled">
-            <th mat-header-cell *matHeaderCellDef i18n>Status</th>
+            <th mat-header-cell *matHeaderCellDef>Status</th>
             <td mat-cell *matCellDef="let u">
-              <mat-slide-toggle [checked]="u.enabled" (change)="toggle(u, $event.checked)" i18n>
+              <mat-slide-toggle [checked]="u.enabled" (change)="toggle(u, $event.checked)">
                 {{ u.enabled ? 'Enabled' : 'Disabled' }}
               </mat-slide-toggle>
             </td>
           </ng-container>
           <ng-container matColumnDef="lastActive">
-            <th mat-header-cell *matHeaderCellDef i18n>Last active</th>
-            <td mat-cell *matCellDef="let u">{{ u.lastActive | date: 'mediumDate' }}</td>
+            <th mat-header-cell *matHeaderCellDef>Last active</th>
+            <td mat-cell *matCellDef="let u">{{ u.lastActiveAt | date: 'medium' }}</td>
           </ng-container>
           <tr mat-header-row *matHeaderRowDef="columns"></tr>
           <tr mat-row *matRowDef="let row; columns: columns"></tr>
         </table>
-      </app-paginated-table>
+      </div>
+
+      <div class="panel">
+        <h2>Pending invitations</h2>
+        @if (!invitations.length) {
+          <p class="muted">No outstanding invites.</p>
+        } @else {
+          <ul class="invites">
+            @for (inv of invitations; track inv.id) {
+              <li>
+                <div>
+                  <strong>{{ inv.email }}</strong>
+                  <span class="muted"> · {{ inv.role }} · {{ inv.status }}</span>
+                </div>
+                <div class="row">
+                  <button mat-stroked-button type="button" (click)="resend(inv)">Resend</button>
+                  <button mat-button color="warn" type="button" (click)="revoke(inv)">Revoke</button>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </div>
     </section>
   `,
   styles: [
     `
-      h1 { font-family: var(--cl-display); }
-      .panel { border: 1px solid var(--cl-border); border-radius: 12px; padding: 1rem; margin: 1rem 0; background: color-mix(in srgb, var(--cl-surface) 90%, transparent); }
+      h1, h2 { font-family: var(--cl-display); margin: 0 0 0.4rem; }
+      .muted { color: var(--cl-muted); }
+      .head { margin-bottom: 1rem; }
+      .panel {
+        border: 1px solid var(--cl-border);
+        border-radius: 12px;
+        padding: 1rem;
+        margin: 1rem 0;
+        background: var(--cl-surface);
+      }
       .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+      .grow { flex: 1; min-width: 180px; }
       .full { width: 100%; }
+      .invite-url { word-break: break-all; font-size: 0.85rem; }
+      .invites { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
+      .invites li { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
     `,
   ],
 })
-export class UsersComponent {
+export class UsersComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly toastr = inject(ToastrService);
-  columns = ['email', 'role', 'enabled', 'lastActive'];
-  pageIndex = 0;
-  pageSize = 25;
-  users: UserRow[] = [
-    { id: '1', email: 'admin@codebuddies.dev', role: 'ADMIN', enabled: true, lastActive: new Date().toISOString() },
-    { id: '2', email: 'lead@codebuddies.dev', role: 'TEAM_LEAD', enabled: true, lastActive: new Date().toISOString() },
-    { id: '3', email: 'dev@codebuddies.dev', role: 'DEVELOPER', enabled: true, lastActive: new Date().toISOString() },
-  ];
+  private readonly workspace = inject(WorkspaceService);
+  columns = ['email', 'role', 'team', 'enabled', 'lastActive'];
+  users: WorkspaceUser[] = [];
+  invitations: Invitation[] = [];
+  inviting = false;
+  lastInviteUrl = '';
   readonly invite = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
-    role: ['DEVELOPER', Validators.required],
+    role: ['DEVELOPER' as UserRole, Validators.required],
+    message: [''],
   });
 
-  get pageRows(): UserRow[] {
-    const start = this.pageIndex * this.pageSize;
-    return this.users.slice(start, start + this.pageSize);
+  ngOnInit(): void {
+    this.reload();
   }
 
-  onPage(e: { pageIndex: number; pageSize: number }): void {
-    this.pageIndex = e.pageIndex;
-    this.pageSize = e.pageSize;
+  reload(): void {
+    this.workspace.listUsers().subscribe({ next: (users) => (this.users = users) });
+    this.workspace.listInvitations().subscribe({ next: (inv) => (this.invitations = inv) });
   }
 
   sendInvite(): void {
-    const { email, role } = this.invite.getRawValue();
-    this.users = [
-      { id: crypto.randomUUID(), email, role, enabled: true, lastActive: new Date().toISOString() },
-      ...this.users,
-    ];
-    this.toastr.success(`Invite sent to ${email}`);
-    this.invite.reset({ email: '', role: 'DEVELOPER' });
+    const { email, role, message } = this.invite.getRawValue();
+    this.inviting = true;
+    this.workspace.invite(email, role as UserRole, message).subscribe({
+      next: (created) => {
+        this.inviting = false;
+        this.lastInviteUrl = created.inviteUrl || '';
+        this.toastr.success(`Invite sent to ${email}`);
+        this.invite.reset({ email: '', role: 'DEVELOPER', message: '' });
+        this.reload();
+      },
+      error: (err) => {
+        this.inviting = false;
+        this.toastr.error(err?.error?.error || 'Invite failed');
+      },
+    });
   }
 
-  changeRole(user: UserRow, role: string): void {
-    user.role = role;
-    this.toastr.info(`Updated role for ${user.email}`);
+  changeRole(user: WorkspaceUser, role: UserRole): void {
+    this.workspace.updateUser(user.id, { role }).subscribe({
+      next: () => this.toastr.info(`Updated role for ${user.email}`),
+      error: (err) => this.toastr.error(err?.error?.error || 'Could not update role'),
+    });
   }
 
-  toggle(user: UserRow, enabled: boolean): void {
-    user.enabled = enabled;
-    this.toastr.info(`${user.email} ${enabled ? 'enabled' : 'disabled'}`);
+  toggle(user: WorkspaceUser, enabled: boolean): void {
+    this.workspace.updateUser(user.id, { enabled }).subscribe({
+      next: () => this.toastr.info(`${user.email} ${enabled ? 'enabled' : 'disabled'}`),
+      error: (err) => this.toastr.error(err?.error?.error || 'Could not update status'),
+    });
+  }
+
+  resend(inv: Invitation): void {
+    this.workspace.resendInvitation(inv.id).subscribe({
+      next: (created) => {
+        this.lastInviteUrl = created.inviteUrl || '';
+        this.toastr.success(`Resent invite to ${inv.email}`);
+      },
+    });
+  }
+
+  revoke(inv: Invitation): void {
+    this.workspace.revokeInvitation(inv.id).subscribe({
+      next: () => {
+        this.toastr.info('Invitation revoked');
+        this.reload();
+      },
+    });
   }
 }

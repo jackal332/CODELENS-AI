@@ -23,17 +23,17 @@ html {
 @import 'diff2html/bundles/css/diff2html.min.css';
 
 :root {
-  --cl-bg: #ffffff;
+  --cl-bg: #f3f6f4;
   --cl-surface: #ffffff;
-  --cl-border: rgba(15, 118, 110, 0.16);
-  --cl-text: #0f1f17;
-  --cl-muted: #5b7266;
-  --cl-accent: #059669;
-  --cl-accent-deep: #047857;
-  --cl-accent-soft: rgba(5, 150, 105, 0.1);
+  --cl-border: rgba(7, 20, 15, 0.1);
+  --cl-text: #07140f;
+  --cl-muted: #4d675b;
+  --cl-accent: #047857;
+  --cl-accent-deep: #065f46;
+  --cl-accent-soft: rgba(4, 120, 87, 0.12);
   --cl-display: 'Source Serif 4', Georgia, serif;
   --cl-body: 'IBM Plex Sans', 'Segoe UI', sans-serif;
-  --cl-page-max: 1120px;
+  --cl-page-max: 1180px;
 }
 
 *,
@@ -51,8 +51,16 @@ body {
   margin: 0;
   font-family: var(--cl-body);
   color: var(--cl-text);
-  background: #ffffff;
+  background: var(--cl-bg);
   -webkit-font-smoothing: antialiased;
+}
+
+table.mat-mdc-table {
+  background: var(--cl-surface);
+}
+
+.mat-mdc-row:hover {
+  background: color-mix(in srgb, var(--cl-accent) 6%, white);
 }
 
 a {
@@ -92,4 +100,37 @@ h3 {
   background: var(--cl-surface);
   border: 1px solid var(--cl-border);
   border-radius: 14px;
+}
+
+.ops-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--cl-accent-soft);
+  color: var(--cl-accent-deep);
+}
+
+.ops-chip.warn {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.ops-chip.danger {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+}
+
+.head h1 {
+  letter-spacing: -0.02em;
 }

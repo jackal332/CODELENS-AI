@@ -42,6 +42,8 @@ export interface UserProfile {
   teamName: string;
   avatarUrl?: string;
   timezone?: string;
+  jobTitle?: string;
+  status?: string;
 }
 
 export interface Repository {
@@ -119,6 +121,8 @@ export interface NotificationItem {
   read: boolean;
   createdAt: string;
   link?: string;
+  type?: string;
+  severity?: string;
 }
 
 export interface AuditEvent {

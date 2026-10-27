@@ -1,6 +1,9 @@
 <section>
   <header class="head">
-    <h1 i18n>Pull requests</h1>
+    <div>
+      <h1 i18n>Pull requests</h1>
+      <p class="muted">Gate status and quality score for every webhook-delivered PR.</p>
+    </div>
     @if (refreshing) {
       <mat-spinner diameter="20"></mat-spinner>
     }
@@ -55,7 +58,11 @@
         </ng-container>
         <ng-container matColumnDef="state">
           <th mat-header-cell *matHeaderCellDef i18n>Status</th>
-          <td mat-cell *matCellDef="let p">{{ p.state }}</td>
+          <td mat-cell *matCellDef="let p"><span class="ops-chip">{{ p.state }}</span></td>
+        </ng-container>
+        <ng-container matColumnDef="qualityScore">
+          <th mat-header-cell *matHeaderCellDef i18n>Score</th>
+          <td mat-cell *matCellDef="let p">{{ p.qualityScore ?? '—' }}</td>
         </ng-container>
         <ng-container matColumnDef="gateResult">
           <th mat-header-cell *matHeaderCellDef i18n>Gate</th>

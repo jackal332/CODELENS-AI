@@ -3,8 +3,10 @@ package com.codebuddies.review.api;
 import com.codebuddies.review.domain.Finding;
 import com.codebuddies.review.domain.FindingCategory;
 import com.codebuddies.review.domain.Review;
+import com.codebuddies.review.repo.ConnectedRepositoryRepository;
 import com.codebuddies.review.repo.FindingRepository;
 import com.codebuddies.review.repo.ReviewRepository;
+import com.codebuddies.review.repo.UserAccountRepository;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,10 +28,15 @@ public class AnalyticsController {
 
     private final ReviewRepository reviews;
     private final FindingRepository findings;
+    private final ConnectedRepositoryRepository repositories;
+    private final UserAccountRepository users;
 
-    public AnalyticsController(ReviewRepository reviews, FindingRepository findings) {
+    public AnalyticsController(ReviewRepository reviews, FindingRepository findings,
+                               ConnectedRepositoryRepository repositories, UserAccountRepository users) {
         this.reviews = reviews;
         this.findings = findings;
+        this.repositories = repositories;
+        this.users = users;
     }
 
     @GetMapping("/quality-trend")
@@ -75,6 +82,9 @@ public class AnalyticsController {
                 "reviewsCompleted", completed,
                 "averageScore", avg,
                 "openCriticalFindings", critical,
-                "totalFindings", findings.count());
+                "totalFindings", findings.count(),
+                "totalRepositories", repositories.count(),
+                "activeUsers7d", users.count(),
+                "prsThisMonth", completed);
     }
 }

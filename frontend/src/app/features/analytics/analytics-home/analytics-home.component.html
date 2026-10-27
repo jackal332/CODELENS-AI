@@ -1,9 +1,10 @@
 <section>
   <header class="head">
     <div>
-      <h1 i18n>Analytics</h1>
+      <h1 i18n>Quality analytics</h1>
       <p class="muted" i18n>
         {{ auth.hasRole('ADMIN') ? 'Organization-scoped trends' : 'Team-scoped trends' }}
+        across quality score, issue mix, and review turnaround.
       </p>
     </div>
     <button mat-stroked-button (click)="toggleCompare()" i18n>

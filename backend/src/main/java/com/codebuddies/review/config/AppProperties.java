@@ -14,6 +14,7 @@ public class AppProperties {
     private final Review review = new Review();
     private final Seed seed = new Seed();
     private final Email email = new Email();
+    private String publicBaseUrl = "http://localhost:4200";
 
     public Jwt getJwt() {
         return jwt;
@@ -41,6 +42,14 @@ public class AppProperties {
 
     public Email getEmail() {
         return email;
+    }
+
+    public String getPublicBaseUrl() {
+        return publicBaseUrl;
+    }
+
+    public void setPublicBaseUrl(String publicBaseUrl) {
+        this.publicBaseUrl = publicBaseUrl;
     }
 
     public static class Jwt {

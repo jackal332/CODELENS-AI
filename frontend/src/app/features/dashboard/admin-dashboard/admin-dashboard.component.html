@@ -1,8 +1,8 @@
 <section class="dash">
   <header class="head">
     <div>
-      <h1 i18n>Admin dashboard</h1>
-      <p i18n>Organization-wide review health and activity.</p>
+      <h1 i18n>Admin operations</h1>
+      <p i18n>Quality gates, membership, and auth traffic for the whole organization.</p>
     </div>
     <div class="actions">
       <a mat-stroked-button routerLink="/repositories/connect" i18n>
@@ -93,7 +93,7 @@
     </div>
 
     <div class="panel">
-      <h2 i18n>Recent activity</h2>
+      <h2 i18n>Control-plane activity</h2>
       @if (!activity.length) {
         <p class="muted" i18n>No recent configuration or membership changes.</p>
       } @else {
@@ -101,12 +101,35 @@
           @for (item of activity; track item.id) {
             <li>
               <strong>{{ item.action }}</strong>
-              <span>{{ item.entityType }} {{ item.entityId }}</span>
+              <span>{{ item.entityType }} · <span class="mono">{{ item.entityId }}</span></span>
               <time>{{ item.createdAt | date:'medium' }}</time>
             </li>
           }
         </ul>
       }
     </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2 i18n>Recent sign-in attempts</h2>
+      <span class="ops-chip">Auth</span>
+    </div>
+    @if (!loginAttempts.length) {
+      <p class="muted">No login attempts recorded yet.</p>
+    } @else {
+      <ul class="feed">
+        @for (row of loginAttempts; track row.createdAt + row.email) {
+          <li>
+            <strong>{{ row.email }}</strong>
+            <span>
+              <span class="ops-chip" [class.danger]="!row.success">{{ row.success ? 'success' : 'failed' }}</span>
+              {{ row.ipAddress || 'unknown IP' }}
+            </span>
+            <time>{{ row.createdAt | date:'medium' }}</time>
+          </li>
+        }
+      </ul>
+    }
   </div>
 </section>

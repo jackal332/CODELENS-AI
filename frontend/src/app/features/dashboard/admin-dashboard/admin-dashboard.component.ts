@@ -13,6 +13,7 @@ import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loa
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { DashboardStats, QualityTrendPoint, Repository, AuditEvent } from '../../../core/models';
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { WorkspaceService } from '../../../core/services/workspace.service';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -28,11 +29,13 @@ export class AdminDashboardComponent implements OnInit {
   private readonly analytics = inject(AnalyticsService);
   private readonly repos = inject(RepositoryService);
   private readonly audit = inject(AuditService);
+  private readonly workspace = inject(WorkspaceService);
 
   loading = true;
   stats: DashboardStats | null = null;
   repositories: Repository[] = [];
   activity: AuditEvent[] = [];
+  loginAttempts: Array<{ email: string; success: boolean; ipAddress?: string; createdAt: string }> = [];
   range: 30 | 90 = 30;
   displayedColumns = ['fullName', 'qualityScore', 'gatePassRate', 'connected'];
 
@@ -65,6 +68,10 @@ export class AdminDashboardComponent implements OnInit {
     this.audit.query({ size: 8 }).subscribe({
       next: (page) => (this.activity = page.content || []),
       error: () => (this.activity = []),
+    });
+    this.workspace.loginAttempts().subscribe({
+      next: (rows) => (this.loginAttempts = rows.slice(0, 8)),
+      error: () => (this.loginAttempts = []),
     });
     this.loadTrend();
   }

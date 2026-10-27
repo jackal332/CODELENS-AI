@@ -10,7 +10,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -24,18 +26,49 @@ public class NotificationController {
     }
 
     @GetMapping
-    public List<Notification> list(@AuthenticationPrincipal AuthPrincipal principal) {
-        return notifications.findByUserIdOrderByCreatedAtDesc(principal.userId());
+    public List<Map<String, Object>> list(@AuthenticationPrincipal AuthPrincipal principal) {
+        return notifications.findByUserIdOrderByCreatedAtDesc(principal.userId()).stream()
+                .map(this::view)
+                .toList();
+    }
+
+    @GetMapping("/unread-count")
+    public Map<String, Long> unread(@AuthenticationPrincipal AuthPrincipal principal) {
+        return Map.of("count", notifications.countByUserIdAndReadFalse(principal.userId()));
     }
 
     @PostMapping("/{id}/read")
-    public Notification markRead(@PathVariable UUID id, @AuthenticationPrincipal AuthPrincipal principal) {
+    public Map<String, Object> markRead(@PathVariable UUID id, @AuthenticationPrincipal AuthPrincipal principal) {
         Notification notification = notifications.findById(id).orElseThrow();
         if (!notification.getUserId().equals(principal.userId())) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.FORBIDDEN);
         }
         notification.markRead();
-        return notifications.save(notification);
+        return view(notifications.save(notification));
+    }
+
+    @PostMapping("/read-all")
+    public Map<String, Integer> markAll(@AuthenticationPrincipal AuthPrincipal principal) {
+        List<Notification> unread = notifications.findByUserIdOrderByCreatedAtDesc(principal.userId()).stream()
+                .filter(n -> !n.isRead())
+                .toList();
+        unread.forEach(Notification::markRead);
+        notifications.saveAll(unread);
+        return Map.of("updated", unread.size());
+    }
+
+    private Map<String, Object> view(Notification notification) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("id", notification.getId());
+        body.put("userId", notification.getUserId());
+        body.put("title", notification.getTitle());
+        body.put("body", notification.getBody());
+        body.put("type", notification.getType());
+        body.put("severity", notification.getSeverity());
+        body.put("link", notification.getLinkPath());
+        body.put("read", notification.isRead());
+        body.put("createdAt", notification.getCreatedAt());
+        return body;
     }
 }

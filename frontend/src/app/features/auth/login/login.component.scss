@@ -186,10 +186,12 @@
   border: 1px solid #a7f3d0;
 }
 
-.forgot {
+.forgot,
+.signup {
   text-align: center;
-  color: var(--cl-accent);
+  color: var(--cl-muted);
   font-size: 0.9rem;
+  margin: 0;
 }
 
 @media (max-width: 900px) {

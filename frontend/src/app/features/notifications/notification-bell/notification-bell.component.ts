@@ -4,8 +4,10 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
+import { Router } from '@angular/router';
 import { NotificationService } from '../../../core/services/notification.service';
 import { DatePipe } from '@angular/common';
+import { NotificationItem } from '../../../core/models';
 
 @Component({
   selector: 'app-notification-bell',
@@ -28,7 +30,7 @@ import { DatePipe } from '@angular/common';
         <button mat-button type="button" (click)="notifications.markAllRead()" i18n>Mark all read</button>
       </div>
       @for (n of notifications.items().slice(0, 8); track n.id) {
-        <button mat-menu-item (click)="open(n.id)" [class.unread]="!n.read">
+        <button mat-menu-item (click)="open(n)" [class.unread]="!n.read">
           <span>{{ n.title }}</span>
           <small>{{ n.createdAt | date: 'short' }}</small>
         </button>
@@ -48,8 +50,10 @@ import { DatePipe } from '@angular/common';
 })
 export class NotificationBellComponent {
   readonly notifications = inject(NotificationService);
+  private readonly router = inject(Router);
 
-  open(id: string): void {
-    this.notifications.markRead(id).subscribe();
+  open(n: NotificationItem): void {
+    this.notifications.markRead(n.id).subscribe();
+    if (n.link) void this.router.navigateByUrl(n.link);
   }
 }

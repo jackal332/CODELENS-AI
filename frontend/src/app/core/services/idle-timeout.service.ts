@@ -3,23 +3,33 @@ import { MatDialog } from '@angular/material/dialog';
 import { fromEvent, merge, Subscription, timer } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import { AuthService } from './auth.service';
+import { WorkspaceService } from './workspace.service';
 import { IdleWarningDialogComponent } from '../layout/idle-warning/idle-warning-dialog.component';
 
-const IDLE_MS = 30 * 60 * 1000;
 const WARNING_MS = 60_000;
 
 @Injectable({ providedIn: 'root' })
 export class IdleTimeoutService implements OnDestroy {
   private readonly auth = inject(AuthService);
+  private readonly workspace = inject(WorkspaceService);
   private readonly dialog = inject(MatDialog);
   private readonly zone = inject(NgZone);
 
   private activitySub?: Subscription;
   private idleTimer?: ReturnType<typeof setTimeout>;
   private warningOpen = false;
+  private idleMs = 30 * 60 * 1000;
 
   start(): void {
     this.stop();
+    this.workspace.organization().subscribe({
+      next: (org) => {
+        const minutes = org.idleTimeoutMinutes || 30;
+        this.idleMs = Math.min(120, Math.max(15, minutes)) * 60 * 1000;
+        this.resetIdleTimer();
+      },
+      error: () => this.resetIdleTimer(),
+    });
     this.zone.runOutsideAngular(() => {
       this.activitySub = merge(
         fromEvent(document, 'click'),
@@ -52,7 +62,7 @@ export class IdleTimeoutService implements OnDestroy {
     if (!this.auth.isAuthenticated()) {
       return;
     }
-    this.idleTimer = setTimeout(() => this.showWarning(), IDLE_MS);
+    this.idleTimer = setTimeout(() => this.showWarning(), this.idleMs);
   }
 
   private showWarning(): void {

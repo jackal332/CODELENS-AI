@@ -56,24 +56,25 @@ public class MySqlSchemaInitializer implements ApplicationRunner {
 
         if (missing.isEmpty()) {
             log.info("MySQL schema check OK — all {} tables present: {}", expected.size(), expected);
-            return;
+        } else {
+            log.warn("MySQL tables missing ({}). Creating from JPA entity mappings: {}", missing.size(), missing);
+            SessionFactory sessionFactory = entityManagerFactory.unwrap(SessionFactory.class);
+            sessionFactory.getSchemaManager().exportMappedObjects(false);
+
+            Set<String> after = loadExistingTables();
+            Set<String> stillMissing = expected.stream()
+                    .filter(t -> !after.contains(t))
+                    .collect(Collectors.toCollection(LinkedHashSet::new));
+
+            if (!stillMissing.isEmpty()) {
+                throw new IllegalStateException(
+                        "Failed to create required MySQL tables after schema export: " + stillMissing);
+            }
+
+            log.info("MySQL schema created successfully. Tables now present: {}", after);
         }
 
-        log.warn("MySQL tables missing ({}). Creating from JPA entity mappings: {}", missing.size(), missing);
-        SessionFactory sessionFactory = entityManagerFactory.unwrap(SessionFactory.class);
-        sessionFactory.getSchemaManager().exportMappedObjects(false);
-
-        Set<String> after = loadExistingTables();
-        Set<String> stillMissing = expected.stream()
-                .filter(t -> !after.contains(t))
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-
-        if (!stillMissing.isEmpty()) {
-            throw new IllegalStateException(
-                    "Failed to create required MySQL tables after schema export: " + stillMissing);
-        }
-
-        log.info("MySQL schema created successfully. Tables now present: {}", after);
+        patchMissingColumns();
     }
 
     private void assertMySql() {
@@ -130,6 +131,42 @@ public class MySqlSchemaInitializer implements ApplicationRunner {
             throw new IllegalStateException("Failed to list MySQL tables", ex);
         }
         return tables;
+    }
+
+    private void patchMissingColumns() {
+        try (Connection connection = dataSource.getConnection()) {
+            ensureColumn(connection, "users", "status", "VARCHAR(32) NOT NULL DEFAULT 'ACTIVE'");
+            ensureColumn(connection, "users", "job_title", "VARCHAR(255) NULL");
+            ensureColumn(connection, "users", "timezone", "VARCHAR(255) NULL");
+            ensureColumn(connection, "users", "theme", "VARCHAR(255) NULL");
+            ensureColumn(connection, "users", "default_landing_page", "VARCHAR(255) NULL");
+            ensureColumn(connection, "users", "last_active_at", "DATETIME(6) NULL");
+            ensureColumn(connection, "teams", "description", "VARCHAR(512) NULL");
+            ensureColumn(connection, "notifications", "type", "VARCHAR(64) NULL");
+            ensureColumn(connection, "notifications", "severity", "VARCHAR(32) NULL");
+            ensureColumn(connection, "notifications", "link_path", "VARCHAR(512) NULL");
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to patch MySQL columns", ex);
+        }
+    }
+
+    private void ensureColumn(Connection connection, String table, String column, String definition) throws SQLException {
+        DatabaseMetaData metaData = connection.getMetaData();
+        try (ResultSet rs = metaData.getColumns(connection.getCatalog(), null, table, column)) {
+            if (rs.next()) {
+                return;
+            }
+        }
+        try (ResultSet rs = metaData.getColumns(connection.getCatalog(), null, table.toUpperCase(Locale.ROOT),
+                column.toUpperCase(Locale.ROOT))) {
+            if (rs.next()) {
+                return;
+            }
+        }
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("ALTER TABLE `" + table + "` ADD COLUMN `" + column + "` " + definition);
+            log.info("Added missing column {}.{}", table, column);
+        }
     }
 
     private static String normalize(String tableName) {

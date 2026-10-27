@@ -2,7 +2,7 @@
   <header class="head">
     <div>
       <h1 i18n>Repositories</h1>
-      <p i18n>Connected repositories visible to your teams.</p>
+      <p i18n>Webhook health, AI review, and last scored run for every connected repository.</p>
     </div>
     @if (auth.hasRole('ADMIN', 'TEAM_LEAD')) {
       <a mat-flat-button color="primary" routerLink="/repositories/connect" class="cta" i18n>
@@ -58,7 +58,17 @@
       </ng-container>
       <ng-container matColumnDef="aiReviewEnabled">
         <th mat-header-cell *matHeaderCellDef i18n>AI review</th>
-        <td mat-cell *matCellDef="let r">{{ r.aiReviewEnabled ? 'On' : 'Off' }}</td>
+        <td mat-cell *matCellDef="let r">
+          <span class="ops-chip" [class.warn]="!r.aiReviewEnabled">{{ r.aiReviewEnabled ? 'On' : 'Off' }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="qualityScore">
+        <th mat-header-cell *matHeaderCellDef i18n>Score</th>
+        <td mat-cell *matCellDef="let r">{{ r.qualityScore ?? '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="lastReviewAt">
+        <th mat-header-cell *matHeaderCellDef i18n>Last review</th>
+        <td mat-cell *matCellDef="let r">{{ r.lastReviewAt ? (r.lastReviewAt | date: 'medium') : 'Never' }}</td>
       </ng-container>
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef></th>

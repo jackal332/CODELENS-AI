@@ -18,6 +18,9 @@ public class Team {
     @Column(nullable = false, unique = true)
     private String name;
 
+    @Column
+    private String description;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -40,7 +43,18 @@ public class Team {
         return name;
     }
 
+    public String getDescription() {
+        return description;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public void rename(String name, String description) {
+        if (name != null && !name.isBlank()) {
+            this.name = name;
+        }
+        this.description = description;
     }
 }

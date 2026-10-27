@@ -23,10 +23,12 @@ import org.springframework.web.servlet.view.RedirectView;
 public class AuthController {
 
     private final AuthService authService;
+    private final AccountService accountService;
     private final GithubOAuthService githubOAuthService;
 
-    public AuthController(AuthService authService, GithubOAuthService githubOAuthService) {
+    public AuthController(AuthService authService, AccountService accountService, GithubOAuthService githubOAuthService) {
         this.authService = authService;
+        this.accountService = accountService;
         this.githubOAuthService = githubOAuthService;
     }
 
@@ -43,6 +45,31 @@ public class AuthController {
     @PostMapping("/logout")
     public void logout(@RequestBody RefreshRequest request) {
         authService.logout(request.refreshToken());
+    }
+
+    @PostMapping("/register")
+    public AuthService.TokenResponse register(@RequestBody RegisterRequest request) {
+        return accountService.register(request.organizationName(), request.displayName(), request.email(), request.password());
+    }
+
+    @PostMapping("/forgot-password")
+    public java.util.Map<String, String> forgotPassword(@RequestBody EmailRequest request) {
+        return accountService.forgotPassword(request.email());
+    }
+
+    @PostMapping("/reset-password")
+    public java.util.Map<String, String> resetPassword(@RequestBody ResetPasswordRequest request) {
+        return accountService.resetPassword(request.token(), request.password());
+    }
+
+    @GetMapping("/invitations/{token}")
+    public java.util.Map<String, Object> invitation(@PathVariable String token) {
+        return accountService.peekInvitation(token);
+    }
+
+    @PostMapping("/accept-invitation")
+    public AuthService.TokenResponse acceptInvitation(@RequestBody AcceptInvitationRequest request) {
+        return accountService.acceptInvitation(request.token(), request.displayName(), request.password());
     }
 
     @GetMapping("/oauth/{provider}/login")
@@ -76,6 +103,19 @@ public class AuthController {
     public record LoginRequest(@Email @NotBlank String email, @NotBlank String password) {
     }
 
+    public record EmailRequest(@Email @NotBlank String email) {
+    }
+
     public record RefreshRequest(@NotBlank String refreshToken) {
+    }
+
+    public record RegisterRequest(@NotBlank String organizationName, @NotBlank String displayName,
+                                 @Email @NotBlank String email, @NotBlank String password) {
+    }
+
+    public record ResetPasswordRequest(@NotBlank String token, @NotBlank String password) {
+    }
+
+    public record AcceptInvitationRequest(@NotBlank String token, String displayName, @NotBlank String password) {
     }
 }

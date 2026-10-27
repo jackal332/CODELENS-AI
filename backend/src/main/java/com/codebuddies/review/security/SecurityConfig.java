@@ -28,7 +28,16 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/login", "/api/auth/refresh", "/api/auth/logout", "/api/auth/oauth/**").permitAll()
+                        .requestMatchers(
+                                "/api/auth/login",
+                                "/api/auth/register",
+                                "/api/auth/refresh",
+                                "/api/auth/logout",
+                                "/api/auth/forgot-password",
+                                "/api/auth/reset-password",
+                                "/api/auth/invitations/**",
+                                "/api/auth/accept-invitation",
+                                "/api/auth/oauth/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/webhooks/github", "/webhooks/gitlab").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/webhook-events/**").hasRole("ADMIN")

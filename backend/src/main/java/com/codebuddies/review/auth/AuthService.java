@@ -15,12 +15,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.SecureRandom;
+import com.codebuddies.review.security.TokenHasher;
+
 import java.time.Instant;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.Map;
 import java.util.UUID;
 
@@ -34,7 +31,6 @@ public class AuthService {
     private final JwtService jwtService;
     private final AppProperties properties;
     private final AuditService auditService;
-    private final SecureRandom random = new SecureRandom();
 
     public AuthService(UserAccountRepository users, RefreshTokenRepository refreshTokens,
                        LoginAttemptRepository loginAttempts, PasswordEncoder passwordEncoder,
@@ -54,6 +50,10 @@ public class AuthService {
         if (user == null) {
             loginAttempts.save(LoginAttempt.of(email, false, ip));
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
+        }
+        if (user.isDisabled()) {
+            loginAttempts.save(LoginAttempt.of(email, false, ip));
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account is disabled");
         }
         if (user.isLocked()) {
             loginAttempts.save(LoginAttempt.of(email, false, ip));
@@ -75,7 +75,7 @@ public class AuthService {
 
     @Transactional
     public TokenResponse refresh(String refreshTokenValue) {
-        String hash = hash(refreshTokenValue);
+        String hash = TokenHasher.sha256(refreshTokenValue);
         RefreshToken existing = refreshTokens.findByTokenHash(hash)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh token"));
         if (existing.isRevoked() || existing.isExpired()) {
@@ -94,7 +94,7 @@ public class AuthService {
 
     @Transactional
     public void logout(String refreshTokenValue) {
-        refreshTokens.findByTokenHash(hash(refreshTokenValue)).ifPresent(token -> {
+        refreshTokens.findByTokenHash(TokenHasher.sha256(refreshTokenValue)).ifPresent(token -> {
             token.revoke();
             refreshTokens.save(token);
             auditService.record(token.getUserId(), "LOGOUT", "RefreshToken", token.getId().toString(), Map.of());
@@ -105,26 +105,15 @@ public class AuthService {
         String access = jwtService.createAccessToken(
                 user.getId(), user.getEmail(), user.getRole(),
                 user.getTeam() == null ? null : user.getTeam().getId());
-        byte[] raw = new byte[32];
-        random.nextBytes(raw);
-        String refresh = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
+        String refresh = TokenHasher.randomUrlToken(32);
         RefreshToken stored = RefreshToken.issue(
                 user.getId(),
-                hash(refresh),
+                TokenHasher.sha256(refresh),
                 familyId,
                 Instant.now().plus(properties.getJwt().getRefreshTtl()));
         refreshTokens.save(stored);
         return new TokenResponse(access, refresh, "Bearer", properties.getJwt().getAccessTtl().toSeconds(),
                 user.getEmail(), user.getRole().name(), user.getDisplayName());
-    }
-
-    private static String hash(String value) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            return HexFormat.of().formatHex(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
-        } catch (Exception e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     public record TokenResponse(String accessToken, String refreshToken, String tokenType, long expiresIn,

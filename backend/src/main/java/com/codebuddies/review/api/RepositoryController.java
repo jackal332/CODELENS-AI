@@ -4,8 +4,10 @@ import com.codebuddies.review.audit.AuditService;
 import com.codebuddies.review.domain.ConnectedRepository;
 import com.codebuddies.review.domain.Role;
 import com.codebuddies.review.domain.Team;
+import com.codebuddies.review.domain.WebhookEvent;
 import com.codebuddies.review.repo.ConnectedRepositoryRepository;
 import com.codebuddies.review.repo.TeamRepository;
+import com.codebuddies.review.repo.WebhookEventRepository;
 import com.codebuddies.review.security.AesGcmEncryptor;
 import com.codebuddies.review.security.AuthPrincipal;
 import jakarta.validation.constraints.NotBlank;
@@ -40,14 +42,17 @@ public class RepositoryController {
     private final TeamRepository teams;
     private final AesGcmEncryptor encryptor;
     private final AuditService auditService;
+    private final WebhookEventRepository webhookEvents;
     private final SecureRandom random = new SecureRandom();
 
     public RepositoryController(ConnectedRepositoryRepository repositories, TeamRepository teams,
-                                AesGcmEncryptor encryptor, AuditService auditService) {
+                                AesGcmEncryptor encryptor, AuditService auditService,
+                                WebhookEventRepository webhookEvents) {
         this.repositories = repositories;
         this.teams = teams;
         this.encryptor = encryptor;
         this.auditService = auditService;
+        this.webhookEvents = webhookEvents;
     }
 
     @GetMapping
@@ -57,6 +62,22 @@ public class RepositoryController {
                 ? repositories.findByConnectedTrue()
                 : repositories.findByTeamIdAndConnectedTrue(principal.teamId());
         return repos.stream().map(Dto.RepositoryView::from).toList();
+    }
+
+    @GetMapping("/{id}")
+    @Transactional(readOnly = true)
+    public Dto.RepositoryView get(@PathVariable UUID id) {
+        return Dto.RepositoryView.from(repositories.findById(id).orElseThrow());
+    }
+
+    @GetMapping("/{id}/webhooks")
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> webhooks(@PathVariable UUID id) {
+        ConnectedRepository repo = repositories.findById(id).orElseThrow();
+        return webhookEvents.findTop20ByRepositoryFullNameIgnoreCaseOrderByReceivedAtDesc(repo.getFullName())
+                .stream()
+                .map(this::webhookView)
+                .toList();
     }
 
     @PostMapping
@@ -138,6 +159,15 @@ public class RepositoryController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "User has no team");
         }
         return teams.findById(principal.teamId()).orElseThrow();
+    }
+
+    private Map<String, Object> webhookView(WebhookEvent event) {
+        return Map.of(
+                "id", event.getId(),
+                "eventType", event.getEventType(),
+                "action", event.getAction() == null ? "" : event.getAction(),
+                "status", event.getProcessingStatus().name(),
+                "receivedAt", event.getReceivedAt());
     }
 
     private String randomSecret() {

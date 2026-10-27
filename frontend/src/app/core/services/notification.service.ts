@@ -27,7 +27,14 @@ export class NotificationService {
   }
 
   markAllRead(): void {
-    const unread = this.items().filter((n) => !n.read);
-    unread.forEach((n) => this.markRead(n.id).subscribe({ error: () => undefined }));
+    this.http.post<{ updated: number }>(`${this.api}/api/notifications/read-all`, {}).subscribe({
+      next: () => {
+        this.items.update((list) => list.map((n) => ({ ...n, read: true })));
+      },
+      error: () => {
+        const unread = this.items().filter((n) => !n.read);
+        unread.forEach((n) => this.markRead(n.id).subscribe({ error: () => undefined }));
+      },
+    });
   }
 }

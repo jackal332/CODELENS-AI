@@ -1,0 +1,230 @@
+package com.codebuddies.review.api;
+
+import com.codebuddies.review.audit.AuditService;
+import com.codebuddies.review.auth.AccountService;
+import com.codebuddies.review.domain.ApiToken;
+import com.codebuddies.review.domain.OrganizationSettings;
+import com.codebuddies.review.domain.Role;
+import com.codebuddies.review.domain.Team;
+import com.codebuddies.review.domain.UserAccount;
+import com.codebuddies.review.domain.UserStatus;
+import com.codebuddies.review.repo.ApiTokenRepository;
+import com.codebuddies.review.repo.OrganizationSettingsRepository;
+import com.codebuddies.review.repo.TeamRepository;
+import com.codebuddies.review.repo.UserAccountRepository;
+import com.codebuddies.review.security.TokenHasher;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+@Service
+public class WorkspaceService {
+
+    private final UserAccountRepository users;
+    private final TeamRepository teams;
+    private final OrganizationSettingsRepository organizations;
+    private final ApiTokenRepository apiTokens;
+    private final PasswordEncoder encoder;
+    private final AuditService auditService;
+    private final AccountService accountService;
+
+    public WorkspaceService(UserAccountRepository users, TeamRepository teams,
+                            OrganizationSettingsRepository organizations, ApiTokenRepository apiTokens,
+                            PasswordEncoder encoder, AuditService auditService, AccountService accountService) {
+        this.users = users;
+        this.teams = teams;
+        this.organizations = organizations;
+        this.apiTokens = apiTokens;
+        this.encoder = encoder;
+        this.auditService = auditService;
+        this.accountService = accountService;
+    }
+
+    public OrganizationSettings organization() {
+        return organizations.findAll().stream().findFirst()
+                .orElseGet(() -> organizations.save(OrganizationSettings.create(accountService.orgName(), null)));
+    }
+
+    @Transactional
+    public OrganizationSettings updateOrganization(String name, String logoUrl, String contactEmail,
+                                                   Integer idleTimeoutMinutes, Integer minPasswordLength,
+                                                   Integer defaultPassThreshold, Integer defaultBlockThreshold,
+                                                   Boolean aiReviewDefault, Double monthlyAiBudgetUsd, UUID actorId) {
+        OrganizationSettings settings = organization();
+        settings.apply(name, logoUrl, contactEmail);
+        settings.applyPolicies(idleTimeoutMinutes, minPasswordLength, defaultPassThreshold, defaultBlockThreshold,
+                aiReviewDefault, monthlyAiBudgetUsd);
+        organizations.save(settings);
+        auditService.record(actorId, "ORG_SETTINGS_UPDATED", "Organization", settings.getId().toString(), Map.of());
+        return settings;
+    }
+
+    public List<Map<String, Object>> listUsers() {
+        return users.findAll().stream().map(this::userView).toList();
+    }
+
+    public Map<String, Object> userView(UserAccount user) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("id", user.getId());
+        body.put("email", user.getEmail());
+        body.put("displayName", user.getDisplayName());
+        body.put("role", user.getRole().name());
+        body.put("status", user.getStatus().name());
+        body.put("enabled", user.getStatus() != UserStatus.DISABLED);
+        body.put("jobTitle", user.getJobTitle());
+        body.put("timezone", user.getTimezone());
+        body.put("theme", user.getTheme());
+        body.put("defaultLandingPage", user.getDefaultLandingPage());
+        body.put("lastActiveAt", user.getLastActiveAt());
+        body.put("createdAt", user.getCreatedAt());
+        body.put("teamId", user.getTeam() == null ? null : user.getTeam().getId());
+        body.put("teamName", user.getTeam() == null ? null : user.getTeam().getName());
+        return body;
+    }
+
+    @Transactional
+    public Map<String, Object> updateUser(UUID id, Role role, UserStatus status, UUID teamId, String displayName,
+                                          UUID actorId) {
+        UserAccount user = users.findById(id).orElseThrow();
+        if (role != null) {
+            if (user.getRole() == Role.ADMIN && role != Role.ADMIN && lastActiveAdmin(user.getId())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot demote the last admin");
+            }
+            user.setRole(role);
+        }
+        if (status != null) {
+            if (status == UserStatus.DISABLED && user.getRole() == Role.ADMIN && lastActiveAdmin(user.getId())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot disable the last admin");
+            }
+            user.setStatus(status);
+        }
+        if (displayName != null && !displayName.isBlank()) {
+            user.setDisplayName(displayName);
+        }
+        if (teamId != null) {
+            user.setTeam(teams.findById(teamId).orElseThrow());
+        }
+        users.save(user);
+        auditService.record(actorId, "USER_UPDATED", "User", id.toString(), Map.of());
+        return userView(user);
+    }
+
+    @Transactional
+    public Map<String, Object> updateMe(UUID id, String displayName, String jobTitle, String timezone, String theme,
+                                        String defaultLandingPage) {
+        UserAccount user = users.findById(id).orElseThrow();
+        if (displayName != null && !displayName.isBlank()) {
+            user.setDisplayName(displayName);
+        }
+        user.setJobTitle(jobTitle);
+        user.setTimezone(timezone);
+        if (theme != null) {
+            user.setTheme(theme);
+        }
+        user.setDefaultLandingPage(defaultLandingPage);
+        users.save(user);
+        return userView(user);
+    }
+
+    @Transactional
+    public void changePassword(UUID id, String currentPassword, String nextPassword) {
+        if (nextPassword == null || nextPassword.length() < 10) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must be at least 10 characters");
+        }
+        UserAccount user = users.findById(id).orElseThrow();
+        if (user.getPasswordHash() == null || !encoder.matches(currentPassword, user.getPasswordHash())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
+        }
+        user.setPasswordHash(encoder.encode(nextPassword));
+        users.save(user);
+        auditService.record(id, "PASSWORD_CHANGED", "User", id.toString(), Map.of("via", "profile"));
+    }
+
+    public List<Map<String, Object>> listTokens(UUID userId, boolean orgKeys) {
+        List<ApiToken> tokens = orgKeys
+                ? apiTokens.findByOrgKeyTrueOrderByCreatedAtDesc()
+                : apiTokens.findByUserIdAndRevokedAtIsNullOrderByCreatedAtDesc(userId);
+        return tokens.stream().map(this::tokenView).toList();
+    }
+
+    @Transactional
+    public Map<String, Object> createToken(UUID userId, String name, String scopes, boolean orgKey, Integer ttlDays) {
+        if (!orgKey && apiTokens.countByUserIdAndRevokedAtIsNull(userId) >= 10) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You already have the maximum number of API keys");
+        }
+        String raw = "cl_" + TokenHasher.randomUrlToken(24);
+        Instant expires = ttlDays == null ? null : Instant.now().plus(ttlDays, ChronoUnit.DAYS);
+        ApiToken token = apiTokens.save(ApiToken.create(
+                orgKey ? null : userId, name, raw.substring(0, Math.min(12, raw.length())),
+                TokenHasher.sha256(raw), scopes == null ? "read" : scopes, orgKey, expires));
+        auditService.record(userId, "API_TOKEN_CREATED", "ApiToken", token.getId().toString(),
+                Map.of("orgKey", orgKey));
+        Map<String, Object> body = tokenView(token);
+        body.put("token", raw);
+        return body;
+    }
+
+    @Transactional
+    public void revokeToken(UUID tokenId, UUID actorId) {
+        ApiToken token = apiTokens.findById(tokenId).orElseThrow();
+        token.revoke();
+        apiTokens.save(token);
+        auditService.record(actorId, "API_TOKEN_REVOKED", "ApiToken", tokenId.toString(), Map.of());
+    }
+
+    @Transactional
+    public Team createTeam(String name, String description, UUID actorId) {
+        if (teams.findByName(name).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A team with that name already exists");
+        }
+        Team team = Team.create(name);
+        team.rename(name, description);
+        teams.save(team);
+        auditService.record(actorId, "TEAM_CREATED", "Team", team.getId().toString(), Map.of("name", name));
+        return team;
+    }
+
+    @Transactional
+    public Team updateTeam(UUID id, String name, String description, UUID actorId) {
+        Team team = teams.findById(id).orElseThrow();
+        team.rename(name, description);
+        teams.save(team);
+        auditService.record(actorId, "TEAM_UPDATED", "Team", id.toString(), Map.of());
+        return team;
+    }
+
+    public List<Map<String, Object>> teamMembers(UUID teamId) {
+        return users.findByTeam_Id(teamId).stream().map(this::userView).toList();
+    }
+
+    private Map<String, Object> tokenView(ApiToken token) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("id", token.getId());
+        body.put("name", token.getName());
+        body.put("prefix", token.getTokenPrefix());
+        body.put("scopes", token.getScopes());
+        body.put("scope", token.getScopes());
+        body.put("orgKey", token.isOrgKey());
+        body.put("expiresAt", token.getExpiresAt());
+        body.put("lastUsedAt", token.getLastUsedAt());
+        body.put("revokedAt", token.getRevokedAt());
+        body.put("createdAt", token.getCreatedAt());
+        return body;
+    }
+
+    private boolean lastActiveAdmin(UUID excludeId) {
+        return users.findAll().stream()
+                .filter(u -> u.getRole() == Role.ADMIN)
+                .filter(u -> u.getStatus() != UserStatus.DISABLED)
+                .noneMatch(u -> !u.getId().equals(excludeId));
+    }
+}

@@ -29,6 +29,34 @@ export class AuthService {
     return this.accessToken;
   }
 
+  register(payload: {
+    organizationName: string;
+    displayName: string;
+    email: string;
+    password: string;
+  }): Observable<TokenResponse> {
+    return this.http.post<TokenResponse>(`${this.api}/api/auth/register`, payload).pipe(
+      tap((res) => this.applyTokens(res))
+    );
+  }
+
+  peekInvitation(token: string): Observable<{
+    email: string;
+    role: UserRole;
+    organization: string;
+    expiresAt: string;
+  }> {
+    return this.http.get<{ email: string; role: UserRole; organization: string; expiresAt: string }>(
+      `${this.api}/api/auth/invitations/${token}`
+    );
+  }
+
+  acceptInvitation(token: string, displayName: string, password: string): Observable<TokenResponse> {
+    return this.http
+      .post<TokenResponse>(`${this.api}/api/auth/accept-invitation`, { token, displayName, password })
+      .pipe(tap((res) => this.applyTokens(res)));
+  }
+
   login(email: string, password: string): Observable<TokenResponse> {
     if (Date.now() < this.lockoutUntil) {
       return throwError(() => ({ status: 429, message: 'Account temporarily locked' }));
@@ -100,11 +128,7 @@ export class AuthService {
   }
 
   resetPassword(token: string, password: string): Observable<{ message: string }> {
-    return this.http
-      .post<{ message: string }>(`${this.api}/api/auth/reset-password`, { token, password })
-      .pipe(
-        catchError(() => of({ message: 'Password reset is not available yet. Contact an admin.' }))
-      );
+    return this.http.post<{ message: string }>(`${this.api}/api/auth/reset-password`, { token, password });
   }
 
   hasRole(...roles: UserRole[]): boolean {

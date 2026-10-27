@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { Observable, map, catchError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Repository } from '../models';
 
@@ -21,7 +21,10 @@ export class RepositoryService {
   }
 
   get(id: string): Observable<Repository | undefined> {
-    return this.list().pipe(map((repos) => repos.find((r) => r.id === id)));
+    return this.http.get<Repository>(`${this.api}/api/repositories/${id}`).pipe(
+      map((r) => ({ ...r, webhookStatus: r.connected ? 'active' : 'pending' })),
+      catchError(() => this.list().pipe(map((repos) => repos.find((repo) => repo.id === id))))
+    );
   }
 
   connect(payload: {

@@ -1,8 +1,10 @@
 package com.codebuddies.review.config;
 
+import com.codebuddies.review.domain.OrganizationSettings;
 import com.codebuddies.review.domain.Role;
 import com.codebuddies.review.domain.Team;
 import com.codebuddies.review.domain.UserAccount;
+import com.codebuddies.review.repo.OrganizationSettingsRepository;
 import com.codebuddies.review.repo.TeamRepository;
 import com.codebuddies.review.repo.UserAccountRepository;
 import org.slf4j.Logger;
@@ -21,9 +23,13 @@ public class DataSeeder {
     @Bean
     @Order(100)
     ApplicationRunner seedAdmin(UserAccountRepository users, TeamRepository teams,
+                                OrganizationSettingsRepository organizations,
                                 PasswordEncoder encoder, AppProperties properties) {
         return args -> {
             Team team = teams.findByName("Code Buddies").orElseGet(() -> teams.save(Team.create("Code Buddies")));
+            if (organizations.count() == 0) {
+                organizations.save(OrganizationSettings.create("CodeBuddies", properties.getSeed().getAdminEmail()));
+            }
             String email = properties.getSeed().getAdminEmail();
             if (users.findByEmailIgnoreCase(email).isEmpty()) {
                 users.save(UserAccount.create(

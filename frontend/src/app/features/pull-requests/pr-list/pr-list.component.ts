@@ -36,7 +36,7 @@ export class PrListComponent implements OnInit {
   pageRows: PullRequest[] = [];
   pageIndex = 0;
   pageSize = 25;
-  columns = ['title', 'authorLogin', 'state', 'gateResult'];
+  columns = ['title', 'authorLogin', 'state', 'qualityScore', 'gateResult'];
 
   search = new FormControl('', { nonNullable: true });
   status = new FormControl('all', { nonNullable: true });

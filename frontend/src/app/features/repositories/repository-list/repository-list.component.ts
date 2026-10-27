@@ -13,6 +13,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { DatePipe } from '@angular/common';
 import { Repository } from '../../../core/models';
 import { combineLatest, startWith } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -22,7 +23,7 @@ import { map } from 'rxjs/operators';
   standalone: true,
   imports: [
     ReactiveFormsModule, RouterLink, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
-    MatSelectModule, MatTableModule, MatDialogModule, SkeletonLoaderComponent, EmptyStateComponent,
+    MatSelectModule, MatTableModule, MatDialogModule, SkeletonLoaderComponent, EmptyStateComponent, DatePipe,
   ],
   templateUrl: './repository-list.component.html',
   styleUrl: './repository-list.component.scss',
@@ -37,7 +38,7 @@ export class RepositoryListComponent implements OnInit {
   filtered: Repository[] = [];
   search = new FormControl('', { nonNullable: true });
   status = new FormControl('all', { nonNullable: true });
-  columns = ['fullName', 'webhookStatus', 'aiReviewEnabled', 'actions'];
+  columns = ['fullName', 'webhookStatus', 'aiReviewEnabled', 'qualityScore', 'lastReviewAt', 'actions'];
 
   ngOnInit(): void {
     this.reposApi.list().subscribe({

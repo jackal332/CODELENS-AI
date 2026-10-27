@@ -1,0 +1,119 @@
+<div class="landing">
+  <header class="nav">
+    <a routerLink="/" class="brand">
+      <span class="mark"><mat-icon>visibility</mat-icon></span>
+      <div>
+        <strong>CodeLens AI</strong>
+        <small>by CodeBuddies</small>
+      </div>
+    </a>
+    <nav>
+      <a href="#product">Product</a>
+      <a href="#how">How it works</a>
+      <a href="#company">Company</a>
+    </nav>
+    <div class="cta">
+      <a mat-stroked-button routerLink="/login">Log in</a>
+      <a mat-flat-button color="primary" routerLink="/register">Start free workspace</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <p class="kicker">AI code review for teams that ship every day</p>
+    <h1>Stop merging guesswork. Put a production quality gate on every pull request.</h1>
+    <p class="lede">
+      CodeLens AI is CodeBuddies’ review platform: static analysis, large-language-model findings, and merge gates
+      that your admins, team leads, and developers already know how to operate.
+    </p>
+    <div class="hero-actions">
+      <a mat-flat-button color="primary" routerLink="/register">
+        <mat-icon>rocket_launch</mat-icon>
+        Create an organization
+      </a>
+      <a mat-stroked-button routerLink="/login">
+        <mat-icon>login</mat-icon>
+        Sign in to your workspace
+      </a>
+    </div>
+    <dl class="proof">
+      <div>
+        <dt>Quality score</dt>
+        <dd>0–100 with pass / warn / block</dd>
+      </div>
+      <div>
+        <dt>Roles</dt>
+        <dd>Admin · Team lead · Developer</dd>
+      </div>
+      <div>
+        <dt>Source</dt>
+        <dd>GitHub webhooks & comments</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section id="product" class="modules">
+    <header>
+      <h2>Every module is built like an operations console</h2>
+      <p>Dashboards, repositories, findings, analytics, invitations, API keys, and audit logs — not a demo shell.</p>
+    </header>
+    <div class="grid">
+      @for (item of modules; track item.title) {
+        <article>
+          <mat-icon>{{ item.icon }}</mat-icon>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.copy }}</p>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section id="how" class="steps">
+    <h2>How CodeLens runs a review</h2>
+    <ol>
+      @for (step of steps; track step.n) {
+        <li>
+          <span class="n">{{ step.n }}</span>
+          <div>
+            <h3>{{ step.title }}</h3>
+            <p>{{ step.copy }}</p>
+          </div>
+        </li>
+      }
+    </ol>
+  </section>
+
+  <section id="company" class="company">
+    <div>
+      <p class="kicker">CodeBuddies</p>
+      <h2>We build tools engineering teams actually leave open all day.</h2>
+      <p>
+        CodeBuddies is the company behind CodeLens AI. We design review software the way a staff engineer would:
+        explicit roles, hashed secrets, idle timeouts, invitation expiry, and a UI dense enough to run a real incident.
+      </p>
+      <p>
+        The product is for organizations that already have GitHub, quality bars, and too many “LGTM” comments. Sign up
+        to create a workspace, or log in if your admin already invited you.
+      </p>
+    </div>
+    <aside>
+      <h3>Included in a workspace</h3>
+      <ul>
+        <li>Admin, team-lead, and developer dashboards</li>
+        <li>Repository connect, thresholds, and webhook health</li>
+        <li>Finding feedback that recalculates the gate</li>
+        <li>User invites, org policy, and API tokens</li>
+        <li>Notification center and audit trail</li>
+      </ul>
+      <a mat-flat-button color="primary" routerLink="/register">Open a workspace</a>
+    </aside>
+  </section>
+
+  <footer>
+    <span>© {{ 2026 }} CodeBuddies · CodeLens AI</span>
+    <span>
+      <a routerLink="/login">Log in</a>
+      ·
+      <a routerLink="/register">Sign up</a>
+    </span>
+  </footer>
+</div>

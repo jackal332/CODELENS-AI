@@ -1,5 +1,11 @@
 <section>
-  <h1 i18n>Audit log</h1>
+  <header class="head">
+    <div>
+      <h1 i18n>Audit log</h1>
+      <p class="muted">Immutable trail of invites, role changes, repository config, and API keys.</p>
+    </div>
+    <span class="ops-chip">{{ total }} events</span>
+  </header>
   <form class="filters" [formGroup]="filters" (ngSubmit)="load()">
     <mat-form-field appearance="outline">
       <mat-label i18n>Action</mat-label>
