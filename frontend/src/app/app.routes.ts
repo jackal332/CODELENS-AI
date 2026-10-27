@@ -4,6 +4,7 @@ import { roleGuard } from './core/guards/role.guard';
 import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
 
 export const routes: Routes = [
+  // ── Landing ───────────────────────────────────────────────────────────────
   {
     path: '',
     pathMatch: 'full',
@@ -11,11 +12,16 @@ export const routes: Routes = [
       import('./features/marketing/landing/landing.component').then((m) => m.LandingComponent),
   },
 
-  // Auth (public)
+  // ── Auth (public) ─────────────────────────────────────────────────────────
   {
     path: 'login',
     loadComponent: () =>
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'login/mfa',
+    loadComponent: () =>
+      import('./features/auth/mfa/mfa.component').then((m) => m.MfaComponent),
   },
   {
     path: 'login/oauth/callback',
@@ -51,7 +57,19 @@ export const routes: Routes = [
       ),
   },
 
-  // Authenticated shell
+  // ── Error / fallback (public) ─────────────────────────────────────────────
+  {
+    path: '404',
+    loadComponent: () =>
+      import('./features/errors/not-found/not-found.component').then((m) => m.NotFoundComponent),
+  },
+  {
+    path: 'error',
+    loadComponent: () =>
+      import('./features/errors/error-page/error-page.component').then((m) => m.ErrorPageComponent),
+  },
+
+  // ── Authenticated shell ───────────────────────────────────────────────────
   {
     path: '',
     canActivate: [authGuard],
@@ -66,7 +84,7 @@ export const routes: Routes = [
           ),
       },
 
-      // Dashboards
+      // ── Dashboards ────────────────────────────────────────────────────────
       {
         path: 'dashboard',
         loadComponent: () =>
@@ -99,7 +117,7 @@ export const routes: Routes = [
           ),
       },
 
-      // Repositories
+      // ── Repositories ──────────────────────────────────────────────────────
       {
         path: 'repositories',
         loadComponent: () =>
@@ -140,6 +158,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'repositories/:id/connection',
+        canActivate: [roleGuard('ADMIN', 'TEAM_LEAD')],
+        loadComponent: () =>
+          import('./features/repositories/repository-connection/repository-connection.component').then(
+            (m) => m.RepositoryConnectionComponent
+          ),
+      },
+      {
         path: 'repositories/:id/pull-requests',
         loadComponent: () =>
           import('./features/pull-requests/pr-list/pr-list.component').then(
@@ -147,7 +173,7 @@ export const routes: Routes = [
           ),
       },
 
-      // Pull requests
+      // ── Pull requests ─────────────────────────────────────────────────────
       {
         path: 'pull-requests/:id',
         loadComponent: () =>
@@ -170,7 +196,7 @@ export const routes: Routes = [
           ),
       },
 
-      // Analytics
+      // ── Analytics ─────────────────────────────────────────────────────────
       {
         path: 'analytics',
         canActivate: [roleGuard('ADMIN', 'TEAM_LEAD')],
@@ -196,7 +222,7 @@ export const routes: Routes = [
           ),
       },
 
-      // Notifications & settings
+      // ── Notifications ─────────────────────────────────────────────────────
       {
         path: 'notifications',
         loadComponent: () =>
@@ -204,6 +230,64 @@ export const routes: Routes = [
             (m) => m.NotificationCenterComponent
           ),
       },
+
+      // ── Profile (/profile/*) ──────────────────────────────────────────────
+      {
+        path: 'profile',
+        pathMatch: 'full',
+        redirectTo: 'profile/overview',
+      },
+      {
+        path: 'profile/overview',
+        loadComponent: () =>
+          import('./features/profile/profile-overview/profile-overview.component').then(
+            (m) => m.ProfileOverviewComponent
+          ),
+      },
+      {
+        path: 'profile/security',
+        loadComponent: () =>
+          import('./features/profile/profile-security/profile-security.component').then(
+            (m) => m.ProfileSecurityComponent
+          ),
+      },
+      {
+        path: 'profile/connected-accounts',
+        loadComponent: () =>
+          import('./features/profile/profile-connected-accounts/profile-connected-accounts.component').then(
+            (m) => m.ProfileConnectedAccountsComponent
+          ),
+      },
+      {
+        path: 'profile/notifications',
+        loadComponent: () =>
+          import('./features/settings/notification-prefs/notification-prefs.component').then(
+            (m) => m.NotificationPrefsComponent
+          ),
+      },
+      {
+        path: 'profile/api-tokens',
+        loadComponent: () =>
+          import('./features/profile/profile-api-tokens/profile-api-tokens.component').then(
+            (m) => m.ProfileApiTokensComponent
+          ),
+      },
+      {
+        path: 'profile/privacy',
+        loadComponent: () =>
+          import('./features/profile/profile-privacy/profile-privacy.component').then(
+            (m) => m.ProfilePrivacyComponent
+          ),
+      },
+      {
+        path: 'profile/verify-email/:token',
+        loadComponent: () =>
+          import('./features/profile/verify-email/verify-email.component').then(
+            (m) => m.VerifyEmailComponent
+          ),
+      },
+
+      // ── Legacy settings aliases (keep for backward compat) ────────────────
       {
         path: 'settings/profile',
         loadComponent: () =>
@@ -236,6 +320,96 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/settings/users/users.component').then((m) => m.UsersComponent),
       },
+
+      // ── Admin console (/admin/*) ──────────────────────────────────────────
+      {
+        path: 'admin',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/admin/admin-overview/admin-overview.component').then(
+            (m) => m.AdminOverviewComponent
+          ),
+      },
+      {
+        path: 'admin/users',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/admin/admin-users/admin-users.component').then(
+            (m) => m.AdminUsersComponent
+          ),
+      },
+      {
+        path: 'admin/invitations',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/admin/admin-invitations/admin-invitations.component').then(
+            (m) => m.AdminInvitationsComponent
+          ),
+      },
+      {
+        path: 'admin/teams',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/admin/admin-teams/admin-teams.component').then(
+            (m) => m.AdminTeamsComponent
+          ),
+      },
+      {
+        path: 'admin/repositories',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/settings/users/users.component').then((m) => m.UsersComponent),
+      },
+      {
+        path: 'admin/organization',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/settings/organization/organization.component').then(
+            (m) => m.OrganizationComponent
+          ),
+      },
+      {
+        path: 'admin/policies',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/admin/admin-policies/admin-policies.component').then(
+            (m) => m.AdminPoliciesComponent
+          ),
+      },
+      {
+        path: 'admin/api-keys',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/admin/admin-api-keys/admin-api-keys.component').then(
+            (m) => m.AdminApiKeysComponent
+          ),
+      },
+      {
+        path: 'admin/ai-usage',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/admin/admin-ai-usage/admin-ai-usage.component').then(
+            (m) => m.AdminAiUsageComponent
+          ),
+      },
+      {
+        path: 'admin/security',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/admin/admin-security/admin-security.component').then(
+            (m) => m.AdminSecurityComponent
+          ),
+      },
+      {
+        path: 'admin/system-health',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/admin/admin-system-health/admin-system-health.component').then(
+            (m) => m.AdminSystemHealthComponent
+          ),
+      },
+
+      // ── Audit log ─────────────────────────────────────────────────────────
       {
         path: 'audit-log',
         canActivate: [roleGuard('ADMIN', 'TEAM_LEAD')],
@@ -245,5 +419,10 @@ export const routes: Routes = [
     ],
   },
 
-  { path: '**', redirectTo: '' },
+  // ── Wildcard → 404 ────────────────────────────────────────────────────────
+  {
+    path: '**',
+    loadComponent: () =>
+      import('./features/errors/not-found/not-found.component').then((m) => m.NotFoundComponent),
+  },
 ];

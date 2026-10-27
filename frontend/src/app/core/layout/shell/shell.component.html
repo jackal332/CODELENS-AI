@@ -38,22 +38,52 @@
         </a>
       }
       @if (auth.hasRole('ADMIN')) {
-        <a mat-list-item routerLink="/settings/users" routerLinkActive="active">
+        <p class="nav-label">Admin</p>
+        <a mat-list-item routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">
+          <mat-icon matListItemIcon>admin_panel_settings</mat-icon>
+          <span matListItemTitle>Overview</span>
+        </a>
+        <a mat-list-item routerLink="/admin/users" routerLinkActive="active">
           <mat-icon matListItemIcon>group</mat-icon>
-          <span matListItemTitle>People</span>
+          <span matListItemTitle>Users</span>
         </a>
-        <a mat-list-item routerLink="/settings/organization" routerLinkActive="active">
-          <mat-icon matListItemIcon>apartment</mat-icon>
-          <span matListItemTitle>Organization</span>
+        <a mat-list-item routerLink="/admin/invitations" routerLinkActive="active">
+          <mat-icon matListItemIcon>mail</mat-icon>
+          <span matListItemTitle>Invitations</span>
         </a>
-        <a mat-list-item routerLink="/settings/api-keys" routerLinkActive="active">
+        <a mat-list-item routerLink="/admin/teams" routerLinkActive="active">
+          <mat-icon matListItemIcon>groups</mat-icon>
+          <span matListItemTitle>Teams</span>
+        </a>
+        <a mat-list-item routerLink="/admin/policies" routerLinkActive="active">
+          <mat-icon matListItemIcon>policy</mat-icon>
+          <span matListItemTitle>Policies</span>
+        </a>
+        <a mat-list-item routerLink="/admin/api-keys" routerLinkActive="active">
           <mat-icon matListItemIcon>vpn_key</mat-icon>
           <span matListItemTitle>API keys</span>
         </a>
+        <a mat-list-item routerLink="/admin/ai-usage" routerLinkActive="active">
+          <mat-icon matListItemIcon>smart_toy</mat-icon>
+          <span matListItemTitle>AI usage</span>
+        </a>
+        <a mat-list-item routerLink="/admin/security" routerLinkActive="active">
+          <mat-icon matListItemIcon>security</mat-icon>
+          <span matListItemTitle>Security</span>
+        </a>
+        <a mat-list-item routerLink="/admin/system-health" routerLinkActive="active">
+          <mat-icon matListItemIcon>monitor_heart</mat-icon>
+          <span matListItemTitle>System health</span>
+        </a>
       }
-      <a mat-list-item routerLink="/settings/profile" routerLinkActive="active" i18n>
-        <mat-icon matListItemIcon>settings</mat-icon>
-        <span matListItemTitle>Settings</span>
+      <p class="nav-label">Account</p>
+      <a mat-list-item routerLink="/profile/overview" routerLinkActive="active" i18n>
+        <mat-icon matListItemIcon>person</mat-icon>
+        <span matListItemTitle>Profile</span>
+      </a>
+      <a mat-list-item routerLink="/profile/security" routerLinkActive="active" i18n>
+        <mat-icon matListItemIcon>shield</mat-icon>
+        <span matListItemTitle>Security</span>
       </a>
     </mat-nav-list>
     <div class="sidebar-footer">
@@ -81,13 +111,17 @@
         {{ auth.profile()?.displayName || auth.profile()?.email }}
       </button>
       <mat-menu #userMenu="matMenu">
-        <a mat-menu-item routerLink="/settings/profile" i18n>
+        <a mat-menu-item routerLink="/profile/overview" i18n>
           <mat-icon>person</mat-icon>
           Profile
         </a>
-        <a mat-menu-item routerLink="/settings/notifications" i18n>
+        <a mat-menu-item routerLink="/profile/security" i18n>
+          <mat-icon>shield</mat-icon>
+          Security
+        </a>
+        <a mat-menu-item routerLink="/profile/notifications" i18n>
           <mat-icon>tune</mat-icon>
-          Notification prefs
+          Notifications
         </a>
         <button mat-menu-item (click)="logout()" i18n>
           <mat-icon>logout</mat-icon>

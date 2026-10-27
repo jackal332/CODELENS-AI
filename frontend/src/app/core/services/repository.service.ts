@@ -27,6 +27,26 @@ export class RepositoryService {
     );
   }
 
+  getById(id: string): Observable<Repository> {
+    return this.http.get<Repository>(`${this.api}/api/repositories/${id}`).pipe(
+      map((r) => ({ ...r, webhookStatus: r.connected ? 'active' : 'pending' }))
+    );
+  }
+
+  webhookDeliveries(id: string): Observable<Array<{ id: string; event: string; result: string; responseCode?: number; deliveredAt: string }>> {
+    return this.http.get<Array<{ id: string; event: string; result: string; responseCode?: number; deliveredAt: string }>>(
+      `${this.api}/api/repositories/${id}/webhook-deliveries`
+    );
+  }
+
+  testConnection(id: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.api}/api/repositories/${id}/test-connection`, {});
+  }
+
+  reconnect(id: string): Observable<void> {
+    return this.http.post<void>(`${this.api}/api/repositories/${id}/reconnect`, {});
+  }
+
   connect(payload: {
     fullName: string;
     htmlUrl?: string;

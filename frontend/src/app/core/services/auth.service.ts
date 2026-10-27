@@ -131,6 +131,16 @@ export class AuthService {
     return this.http.post<{ message: string }>(`${this.api}/api/auth/reset-password`, { token, password });
   }
 
+  verifyMfa(code: string): Observable<TokenResponse> {
+    return this.http
+      .post<TokenResponse>(`${this.api}/api/auth/mfa/verify`, { code })
+      .pipe(tap((res) => this.applyTokens(res)));
+  }
+
+  authLockout() {
+    return this.lockoutRemaining;
+  }
+
   hasRole(...roles: UserRole[]): boolean {
     const current = this.role();
     return !!current && roles.includes(current);
