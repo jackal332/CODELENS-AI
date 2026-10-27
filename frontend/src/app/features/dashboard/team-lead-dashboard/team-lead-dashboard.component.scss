@@ -41,6 +41,20 @@
   border-radius: 14px;
   padding: 1rem;
 }
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.panel-head h2 {
+  margin: 0;
+  font-family: var(--cl-display);
+  font-size: 1.1rem;
+  flex: 1;
+}
 .grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -49,6 +63,64 @@
 .full {
   width: 100%;
 }
+h2 {
+  margin: 0;
+  font-family: var(--cl-display);
+  font-size: 1.1rem;
+}
+
+// Status and badge styling
+.status {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  
+  &[data-status="active"] {
+    background: #dcfce7;
+    color: #166534;
+  }
+  
+  &[data-status="ACTIVE"] {
+    background: #dcfce7;
+    color: #166534;
+  }
+  
+  &[data-status="pending"] {
+    background: #fef3c7;
+    color: #92400e;
+  }
+  
+  &[data-status="failed"] {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  
+  &[data-role="ADMIN"] {
+    background: color-mix(in srgb, #dc2626 10%, transparent);
+    color: #991b1b;
+  }
+  
+  &[data-role="TEAM_LEAD"] {
+    background: color-mix(in srgb, #2563eb 10%, transparent);
+    color: #1e40af;
+  }
+  
+  &[data-role="DEVELOPER"] {
+    background: color-mix(in srgb, #7c3aed 10%, transparent);
+    color: #5b21b6;
+  }
+}
+
 @media (max-width: 900px) {
   .grid-2 {
     grid-template-columns: 1fr;
