@@ -72,6 +72,63 @@ public class WorkspaceService {
         return users.findAll().stream().map(this::userView).toList();
     }
 
+    public long countUsers() {
+        return users.count();
+    }
+
+    public long countActiveUsers() {
+        Instant sevenDaysAgo = Instant.now().minus(7, ChronoUnit.DAYS);
+        return users.findAll().stream()
+                .filter(u -> u.getLastActiveAt() != null && u.getLastActiveAt().isAfter(sevenDaysAgo))
+                .count();
+    }
+
+    public long countDisabledUsers() {
+        return users.findAll().stream()
+                .filter(u -> u.getStatus() == UserStatus.DISABLED)
+                .count();
+    }
+
+    public long countPendingInvitations() {
+        return accountService.listInvitations().stream()
+                .filter(inv -> "PENDING".equals(inv.getStatus().name()))
+                .count();
+    }
+
+    public long countConnectedRepos() {
+        // This will be implemented when repositories are available
+        return 0;
+    }
+
+    public long countFailedRepos() {
+        // This will be implemented when repositories are available
+        return 0;
+    }
+
+    public long countPrsReviewed() {
+        // This will be implemented when reviews are available
+        return 0;
+    }
+
+    public long countOpenCriticalFindings() {
+        // This will be implemented when findings are available
+        return 0;
+    }
+
+    public long countFailedWebhooks() {
+        // This will be implemented when webhooks are available
+        return 0;
+    }
+
+    public double getAiSpendMonth() {
+        // This will be implemented when AI usage tracking is available
+        return 0.0;
+    }
+
+    public double getAiBudget() {
+        return organization().getMonthlyAiBudgetUsd() != null ? organization().getMonthlyAiBudgetUsd() : 100.0;
+    }
+
     public Map<String, Object> userView(UserAccount user) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("id", user.getId());

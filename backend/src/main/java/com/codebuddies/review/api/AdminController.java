@@ -40,6 +40,24 @@ public class AdminController {
         this.loginAttempts = loginAttempts;
     }
 
+    @GetMapping("/api/admin/overview")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> overview() {
+        Map<String, Object> overview = new LinkedHashMap<>();
+        overview.put("totalUsers", workspace.countUsers());
+        overview.put("activeUsers7d", workspace.countActiveUsers());
+        overview.put("disabledUsers", workspace.countDisabledUsers());
+        overview.put("pendingInvitations", workspace.countPendingInvitations());
+        overview.put("reposConnected", workspace.countConnectedRepos());
+        overview.put("reposFailed", workspace.countFailedRepos());
+        overview.put("prsReviewed30d", workspace.countPrsReviewed());
+        overview.put("openCritical", workspace.countOpenCriticalFindings());
+        overview.put("failedWebhooks24h", workspace.countFailedWebhooks());
+        overview.put("aiSpendMonth", workspace.getAiSpendMonth());
+        overview.put("aiBudget", workspace.getAiBudget());
+        return overview;
+    }
+
     @GetMapping("/api/users")
     @PreAuthorize("hasAnyRole('ADMIN','TEAM_LEAD')")
     public List<Map<String, Object>> users() {

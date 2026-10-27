@@ -7,36 +7,48 @@
 
     <div class="connect-form">
       <!-- Provider Selection -->
-      <form [formGroup]="providerForm">
-        <div class="form-section">
-          <label class="section-label" i18n>Provider</label>
-          <div class="radio-group">
-            <mat-radio-button value="github" formControlName="provider">
-              <span class="radio-label">GitHub</span>
-            </mat-radio-button>
-            <mat-radio-button value="gitlab" formControlName="provider">
-              <span class="radio-label">GitLab</span>
-            </mat-radio-button>
-          </div>
+      <div class="form-section">
+        <label class="section-label" i18n>Provider</label>
+        <div class="radio-group">
+          <mat-radio-button 
+            value="github" 
+            [checked]="providerForm.value.provider === 'github'"
+            (change)="providerForm.patchValue({ provider: 'github' })"
+            name="provider">
+            <span class="radio-label">GitHub</span>
+          </mat-radio-button>
+          <mat-radio-button 
+            value="gitlab" 
+            [checked]="providerForm.value.provider === 'gitlab'"
+            (change)="providerForm.patchValue({ provider: 'gitlab' })"
+            name="provider">
+            <span class="radio-label">GitLab</span>
+          </mat-radio-button>
         </div>
-      </form>
+      </div>
 
       <!-- Authentication Method -->
-      <form [formGroup]="methodForm">
-        <div class="form-section">
-          <label class="section-label" i18n>Authentication method</label>
-          <div class="radio-group">
-            <mat-radio-button value="oauth" formControlName="method">
-              <span class="radio-label" i18n>OAuth authorization</span>
-              <span class="radio-hint" i18n>Recommended - redirect to provider login</span>
-            </mat-radio-button>
-            <mat-radio-button value="pat" formControlName="method">
-              <span class="radio-label" i18n>Personal access token</span>
-              <span class="radio-hint" i18n>Direct token authentication</span>
-            </mat-radio-button>
-          </div>
+      <div class="form-section">
+        <label class="section-label" i18n>Authentication method</label>
+        <div class="radio-group">
+          <mat-radio-button 
+            value="oauth" 
+            [checked]="methodForm.value.method === 'oauth'"
+            (change)="methodForm.patchValue({ method: 'oauth' })"
+            name="method">
+            <span class="radio-label" i18n>OAuth authorization</span>
+            <span class="radio-hint" i18n>Recommended - redirect to provider login</span>
+          </mat-radio-button>
+          <mat-radio-button 
+            value="pat" 
+            [checked]="methodForm.value.method === 'pat'"
+            (change)="methodForm.patchValue({ method: 'pat' })"
+            name="method">
+            <span class="radio-label" i18n>Personal access token</span>
+            <span class="radio-hint" i18n>Direct token authentication</span>
+          </mat-radio-button>
         </div>
-      </form>
+      </div>
 
       <!-- Repository Form -->
       <form [formGroup]="repoForm" class="repo-form">
