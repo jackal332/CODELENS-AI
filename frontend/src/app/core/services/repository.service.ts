@@ -21,7 +21,7 @@ export class RepositoryService {
   }
 
   get(id: string): Observable<Repository | undefined> {
-    return this.http.get<Repository>(`${this.api}/api/repositories/${id}`).pipe(
+    return this.http.get<any>(`${this.api}/api/repositories/${id}`).pipe(
       map((r) => ({ ...r, webhookStatus: r.connected ? 'active' : 'pending' })),
       catchError(() => this.list().pipe(map((repos) => repos.find((repo) => repo.id === id))))
     );

@@ -6,7 +6,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { DatePipe } from '@angular/common';
+import { DatePipe, TitleCasePipe } from '@angular/common';
 import { ToastrService } from 'ngx-toastr';
 import { RepositoryService } from '../../../core/services/repository.service';
 
@@ -30,6 +30,7 @@ interface WebhookDelivery {
     MatDividerModule,
     MatProgressSpinnerModule,
     DatePipe,
+    TitleCasePipe,
   ],
   template: `
     <div class="connection-wrap">
@@ -152,7 +153,7 @@ export class RepositoryConnectionComponent implements OnInit {
     this.repoService.webhookDeliveries?.(this.repoId).subscribe({
       next: (d) => {
         this.loadingDeliveries = false;
-        this.deliveries = d;
+        this.deliveries = d.map((item: any) => ({ ...item, result: (item.result === 'success' ? 'success' : item.result === 'failure' ? 'failure' : 'pending') as 'success' | 'failure' | 'pending' }));
       },
       error: () => (this.loadingDeliveries = false),
     });

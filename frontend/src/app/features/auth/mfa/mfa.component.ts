@@ -77,8 +77,10 @@ import { AuthService } from '../../../core/services/auth.service';
             @if (loading) {
               <mat-spinner diameter="20" />
             } @else {
-              <mat-icon>verified_user</mat-icon>
-              <span i18n>Verify</span>
+              <ng-container>
+                <mat-icon>verified_user</mat-icon>
+                <span i18n>Verify</span>
+              </ng-container>
             }
           </button>
         </form>

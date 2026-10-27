@@ -8,7 +8,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { BaseChartDirective } from 'ng2-charts';
 import { ChartConfiguration } from 'chart.js';
-import { DatePipe, DecimalPipe, PercentPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, PercentPipe, TitleCasePipe } from '@angular/common';
 import { ToastrService } from 'ngx-toastr';
 import { WorkspaceService } from '../../../core/services/workspace.service';
 
@@ -38,6 +38,7 @@ interface AiUsageData {
     DatePipe,
     DecimalPipe,
     PercentPipe,
+    TitleCasePipe,
   ],
   template: `
     <div class="admin-ai">
@@ -63,7 +64,7 @@ interface AiUsageData {
           <div class="card">
             <mat-icon>attach_money</mat-icon>
             <div>
-              <p class="card-val">${{ data.costThisMonth.toFixed(2) }}</p>
+              <p class="card-val"><span class="currency">$</span>{{ data.costThisMonth.toFixed(2) }}</p>
               <p class="card-label muted">Cost this month</p>
             </div>
           </div>
@@ -87,7 +88,7 @@ interface AiUsageData {
         <div class="panel">
           <h2>Monthly budget</h2>
           <div class="budget-row">
-            <span>${{ data.costThisMonth.toFixed(2) }} / ${{ data.budget.toFixed(2) }}</span>
+            <span><span class="currency">$</span>{{ data.costThisMonth.toFixed(2) }} / <span class="currency">$</span>{{ data.budget.toFixed(2) }}</span>
             <span class="muted">{{ (data.costThisMonth / data.budget) | percent:'1.0-0' }} used</span>
           </div>
           <mat-progress-bar
@@ -119,7 +120,7 @@ interface AiUsageData {
         <!-- Daily usage chart -->
         <div class="panel">
           <h2>Daily usage (cost)</h2>
-          <canvas baseChart [data]="chartData" [options]="chartOptions" type="bar" />
+          <canvas baseChart [data]="chartData" [options]="chartOptions" type="bar"></canvas>
         </div>
 
         <!-- Per-repository table -->
@@ -163,6 +164,7 @@ interface AiUsageData {
     .mark { position: absolute; transform: translateX(-50%); font-size: 0.75rem; color: var(--cl-muted); }
     .budget-form { display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap; }
     .full { width: 100%; }
+    .currency { margin-right: 0.1rem; }
   `],
 })
 export class AdminAiUsageComponent implements OnInit {

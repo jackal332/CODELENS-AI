@@ -185,7 +185,7 @@ export class AdminApiKeysComponent implements OnInit {
   }
 
   loadKeys(): void {
-    this.workspace.listOrgApiKeys?.().subscribe({ next: (k) => { this.keys = k; this.loading = false; }, error: () => (this.loading = false) });
+    this.workspace.listOrgApiKeys?.().subscribe({ next: (k) => { this.keys = k.map(item => ({ ...item, scopes: Array.isArray(item.scopes) ? item.scopes : [item.scopes] })); this.loading = false; }, error: () => (this.loading = false) });
   }
 
   createKey(): void {

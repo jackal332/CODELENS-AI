@@ -165,10 +165,10 @@ export class ProfileOverviewComponent implements OnInit {
   ngOnInit(): void {
     this.auth.loadMe().subscribe({
       next: (p) => {
-        const any = p as Record<string, string>;
+        const any = p as unknown as Record<string, unknown>;
         this.form.patchValue({
-          firstName: any['firstName'] || '',
-          lastName: any['lastName'] || '',
+          firstName: (any['firstName'] as string) || '',
+          lastName: (any['lastName'] as string) || '',
           displayName: p.displayName || '',
           jobTitle: p.jobTitle || '',
           email: p.email || '',

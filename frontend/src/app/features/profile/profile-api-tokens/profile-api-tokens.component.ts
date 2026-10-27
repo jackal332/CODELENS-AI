@@ -192,7 +192,7 @@ export class ProfileApiTokensComponent implements OnInit {
   }
 
   loadTokens(): void {
-    this.workspace.listApiTokens?.().subscribe({ next: (t) => (this.tokens = t), error: () => {} });
+    this.workspace.listApiTokens?.().subscribe({ next: (t) => (this.tokens = t.map(item => ({ ...item, scopes: Array.isArray(item.scopes) ? item.scopes : [item.scopes] }))), error: () => {} });
   }
 
   createToken(): void {

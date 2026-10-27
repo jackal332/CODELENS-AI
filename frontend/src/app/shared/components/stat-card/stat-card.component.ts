@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
   standalone: true,
   imports: [MatIconModule],
   template: `
-    <article class="stat">
+    <article class="stat" [attr.data-warn]="warn">
       <div class="top">
         <p class="label">{{ label }}</p>
         @if (icon) {
@@ -31,6 +31,13 @@ import { MatIconModule } from '@angular/material/icon';
       .stat:hover {
         border-color: color-mix(in srgb, var(--cl-accent) 45%, var(--cl-border));
         box-shadow: 0 0 0 1px var(--cl-accent-soft);
+      }
+      .stat[data-warn="true"] {
+        border-color: #f59e0b;
+        background: #fffbeb;
+      }
+      .stat[data-warn="true"] .icon {
+        color: #d97706;
       }
       .top {
         display: flex;
@@ -72,4 +79,5 @@ export class StatCardComponent {
   @Input({ required: true }) value!: string | number;
   @Input() hint?: string;
   @Input() icon?: string;
+  @Input() warn?: boolean;
 }
