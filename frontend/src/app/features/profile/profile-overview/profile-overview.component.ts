@@ -481,8 +481,21 @@ export class ProfileOverviewComponent implements OnInit {
       this.workspace.updateProfile({ avatarUrl: base64 }).subscribe({
         next: () => {
           this.photoUploading = false;
-          this.auth.loadMe().subscribe();
-          this.toastr.success('Profile photo updated');
+          // Reload user profile to get updated avatar
+          this.auth.loadMe().subscribe({
+            next: (p) => {
+              const any = p as unknown as Record<string, unknown>;
+              this.form.patchValue({
+                firstName: (any['firstName'] as string) || '',
+                lastName: (any['lastName'] as string) || '',
+                displayName: p.displayName || '',
+                jobTitle: p.jobTitle || '',
+                email: p.email || '',
+                timezone: p.timezone || this.form.controls.timezone.value,
+              });
+              this.toastr.success('Profile photo updated');
+            },
+          });
           input.value = ''; // Reset input
         },
         error: () => {
@@ -501,9 +514,26 @@ export class ProfileOverviewComponent implements OnInit {
     this.workspace.updateProfile(v).subscribe({
       next: () => {
         this.saving = false;
-        this.auth.loadMe().subscribe();
-        this.form.markAsPristine();
-        this.toastr.success('Profile saved');
+        // Reload user profile and refresh form data
+        this.auth.loadMe().subscribe({
+          next: (p) => {
+            const any = p as unknown as Record<string, unknown>;
+            this.form.patchValue({
+              firstName: (any['firstName'] as string) || '',
+              lastName: (any['lastName'] as string) || '',
+              displayName: p.displayName || '',
+              jobTitle: p.jobTitle || '',
+              email: p.email || '',
+              timezone: p.timezone || this.form.controls.timezone.value,
+            });
+            this.form.markAsPristine();
+            this.toastr.success('Profile saved successfully');
+          },
+          error: () => {
+            this.form.markAsPristine();
+            this.toastr.success('Profile saved successfully');
+          },
+        });
       },
       error: (err) => {
         this.saving = false;

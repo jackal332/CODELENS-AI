@@ -134,6 +134,7 @@ public class WorkspaceService {
         body.put("id", user.getId());
         body.put("email", user.getEmail());
         body.put("displayName", user.getDisplayName());
+        body.put("avatarUrl", user.getAvatarUrl());
         body.put("role", user.getRole().name());
         body.put("status", user.getStatus().name());
         body.put("enabled", user.getStatus() != UserStatus.DISABLED);
@@ -177,7 +178,7 @@ public class WorkspaceService {
 
     @Transactional
     public Map<String, Object> updateMe(UUID id, String displayName, String jobTitle, String timezone, String theme,
-                                        String defaultLandingPage) {
+                                        String defaultLandingPage, String avatarUrl) {
         UserAccount user = users.findById(id).orElseThrow();
         if (displayName != null && !displayName.isBlank()) {
             user.setDisplayName(displayName);
@@ -188,6 +189,9 @@ public class WorkspaceService {
             user.setTheme(theme);
         }
         user.setDefaultLandingPage(defaultLandingPage);
+        if (avatarUrl != null && !avatarUrl.isBlank()) {
+            user.setAvatarUrl(avatarUrl);
+        }
         users.save(user);
         return userView(user);
     }

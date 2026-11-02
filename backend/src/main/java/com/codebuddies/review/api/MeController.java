@@ -34,7 +34,7 @@ public class MeController {
     public Map<String, Object> update(@AuthenticationPrincipal AuthPrincipal principal,
                                       @RequestBody ProfileRequest request) {
         return workspace.updateMe(principal.userId(), request.displayName(), request.jobTitle(),
-                request.timezone(), request.theme(), request.defaultLandingPage());
+                request.timezone(), request.theme(), request.defaultLandingPage(), request.avatarUrl());
     }
 
     @PostMapping("/api/me/password")
