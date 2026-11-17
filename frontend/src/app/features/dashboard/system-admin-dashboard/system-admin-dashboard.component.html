@@ -1,0 +1,86 @@
+<section class="dash">
+  <header class="head">
+    <div>
+      <h1 i18n>System analytics</h1>
+      <p i18n>Organization-wide quality metrics and trends.</p>
+    </div>
+    <div class="actions">
+      <a mat-stroked-button routerLink="/admin/ai-usage" i18n>
+        <mat-icon>smart_toy</mat-icon>
+        AI usage
+      </a>
+      <a mat-flat-button color="primary" routerLink="/analytics" i18n>
+        <mat-icon>show_chart</mat-icon>
+        View analytics
+      </a>
+    </div>
+  </header>
+
+  @if (loading) {
+    <app-skeleton-loader [count]="4" />
+  } @else if (stats) {
+    <div class="stats">
+      <app-stat-card label="Connected repositories" [value]="repositories.length" icon="folder_open" />
+      <app-stat-card label="PRs reviewed" [value]="stats.reviewsCompleted" hint="This period" icon="rate_review" />
+      <app-stat-card label="Avg quality score" [value]="(stats.averageScore | number:'1.0-1') || '—'" icon="grade" />
+      <app-stat-card label="Open critical findings" [value]="stats.openCriticalFindings" icon="priority_high" />
+      <app-stat-card label="Total findings" [value]="stats.totalFindings" icon="bug_report" />
+    </div>
+  }
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2 i18n>Quality trend</h2>
+      <div>
+        <button mat-button [class.active]="range===30" (click)="setRange(30)">30d</button>
+        <button mat-button [class.active]="range===90" (click)="setRange(90)">90d</button>
+      </div>
+    </div>
+    @if (chartData.labels?.length) {
+      <canvas baseChart [data]="chartData" [options]="chartOptions" type="line"></canvas>
+    } @else {
+      <app-empty-state
+        title="No trend data yet"
+        message="Complete a few PR reviews to populate org-wide quality trends."
+        actionLabel="Connect a repository"
+        actionLink="/repositories/connect"
+        icon="show_chart"
+      />
+    }
+  </div>
+
+  <div class="panel">
+    <h2 i18n>Repository quality breakdown</h2>
+    @if (!repositories.length) {
+      <app-empty-state
+        title="No repositories"
+        message="Connect a repository to see quality metrics."
+        actionLabel="Connect"
+        actionLink="/repositories/connect"
+        icon="folder_off"
+      />
+    } @else {
+      <div class="repo-grid">
+        @for (repo of repositories; track repo.id) {
+          <div class="repo-card">
+            <div class="repo-name">{{ repo.fullName }}</div>
+            <div class="repo-metrics">
+              <div class="metric">
+                <span class="label">Score</span>
+                <span class="value">{{ repo.qualityScore ?? '—' }}</span>
+              </div>
+              <div class="metric">
+                <span class="label">Pass rate</span>
+                <span class="value">{{ repo.gatePassRate != null ? (repo.gatePassRate + '%') : '—' }}</span>
+              </div>
+              <div class="metric">
+                <span class="label">Status</span>
+                <span class="value">{{ repo.webhookStatus || (repo.connected ? 'active' : 'pending') }}</span>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>

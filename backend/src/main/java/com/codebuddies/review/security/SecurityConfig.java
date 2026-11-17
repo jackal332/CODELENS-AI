@@ -43,6 +43,20 @@ public class SecurityConfig {
                         .requestMatchers("/api/webhook-events/**").hasRole("ADMIN")
                         .requestMatchers("/api/audit-log").hasRole("ADMIN")
                         .anyRequest().authenticated())
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(
+                                "default-src 'self'; " +
+                                "script-src 'self' 'unsafe-inline' blob:; " +
+                                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+                                "font-src 'self' https://fonts.gstatic.com data:; " +
+                                "img-src 'self' data: https://avatars.githubusercontent.com; " +
+                                "connect-src 'self' http://localhost:8080 https://github.com https://api.github.com; " +
+                                "frame-ancestors 'self'; " +
+                                "base-uri 'self'; " +
+                                "form-action 'self'"
+                        ))
+                        .xssProtection(Customizer.withDefaults())
+                        .frameOptions(frameOptions -> frameOptions.sameOrigin()))
                 .addFilterBefore(loginRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

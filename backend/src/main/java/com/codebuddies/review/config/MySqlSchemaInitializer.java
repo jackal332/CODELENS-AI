@@ -141,12 +141,22 @@ public class MySqlSchemaInitializer implements ApplicationRunner {
             ensureColumn(connection, "users", "theme", "VARCHAR(255) NULL");
             ensureColumn(connection, "users", "default_landing_page", "VARCHAR(255) NULL");
             ensureColumn(connection, "users", "last_active_at", "DATETIME(6) NULL");
+            ensureColumn(connection, "users", "github_access_token", "LONGTEXT NULL");
+            ensureColumn(connection, "users", "github_avatar_url", "VARCHAR(512) NULL");
             ensureColumn(connection, "teams", "description", "VARCHAR(512) NULL");
             ensureColumn(connection, "notifications", "type", "VARCHAR(64) NULL");
             ensureColumn(connection, "notifications", "severity", "VARCHAR(32) NULL");
             ensureColumn(connection, "notifications", "link_path", "VARCHAR(512) NULL");
+            modifyAvatarUrlColumn(connection);
         } catch (SQLException ex) {
             throw new IllegalStateException("Failed to patch MySQL columns", ex);
+        }
+    }
+
+    private void modifyAvatarUrlColumn(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("ALTER TABLE `users` MODIFY COLUMN `avatar_url` LONGTEXT NULL");
+            log.info("Modified column users.avatar_url to LONGTEXT for base64 image support");
         }
     }
 

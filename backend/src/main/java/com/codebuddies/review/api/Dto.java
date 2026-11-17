@@ -29,7 +29,8 @@ public final class Dto {
             String commentSeverityThreshold,
             List<String> excludedPaths,
             Map<String, Object> analysisConfig,
-            UUID teamId
+            UUID teamId,
+            String teamName
     ) {
         public static RepositoryView from(ConnectedRepository repo) {
             return new RepositoryView(
@@ -37,7 +38,7 @@ public final class Dto {
                     repo.isAiReviewEnabled(), repo.isStaticAnalysisEnabled(),
                     repo.getPassThreshold(), repo.getBlockThreshold(), repo.getConfidenceThreshold(),
                     repo.getCommentSeverityThreshold(), repo.getExcludedPaths(), repo.getAnalysisConfig(),
-                    repo.getTeam().getId());
+                    repo.getTeam().getId(), repo.getTeam().getName());
         }
     }
 
@@ -122,5 +123,19 @@ public final class Dto {
                     pr.getId(), pr.getRepository().getId(), pr.getNumber(), pr.getTitle(),
                     pr.getAuthorLogin(), pr.getState().name(), pr.getHeadSha(), pr.getHtmlUrl());
         }
+    }
+
+    public record TeamView(
+            UUID id,
+            String name,
+            String description,
+            Instant createdAt,
+            Integer memberCount,
+            Integer repositoryCount,
+            Integer totalReviews,
+            Double avgQualityScore,
+            Integer activeProjects,
+            String teamLead
+    ) {
     }
 }

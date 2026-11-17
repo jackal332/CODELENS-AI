@@ -253,28 +253,32 @@ export class WorkspaceService {
   getSecurityEvents(filters: { email?: string; result?: string; from?: string; to?: string }): Observable<Array<{
     id: string;
     userId?: string;
-    userEmail?: string;
+    email?: string;
     eventType: string;
-    result: 'success' | 'failure' | 'blocked';
+    success: boolean;
     ipAddress?: string;
+    userAgent?: string;
     deviceInfo?: string;
+    reason?: string;
     createdAt: string;
   }>> {
     const params: Record<string, string> = {};
     if (filters.email) params['email'] = filters.email;
-    if (filters.result) params['result'] = filters.result;
-    if (filters.from) params['from'] = filters.from;
-    if (filters.to) params['to'] = filters.to;
+    if (filters.result && filters.result !== 'All') params['result'] = filters.result;
+    if (filters.from) params['from'] = new Date(filters.from).toISOString();
+    if (filters.to) params['to'] = new Date(filters.to).toISOString();
     return this.http.get<Array<{
       id: string;
       userId?: string;
-      userEmail?: string;
+      email?: string;
       eventType: string;
-      result: 'success' | 'failure' | 'blocked';
+      success: boolean;
       ipAddress?: string;
+      userAgent?: string;
       deviceInfo?: string;
+      reason?: string;
       createdAt: string;
-    }>>(`${this.api}/api/admin/security-events`, { params });
+    }>>(`${this.api}/api/security/events`, { params });
   }
 
   // ── System health ─────────────────────────────────────────────────────────

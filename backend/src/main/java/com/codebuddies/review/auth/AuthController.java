@@ -2,6 +2,7 @@ package com.codebuddies.review.auth;
 
 import com.codebuddies.review.security.AuthPrincipal;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.view.RedirectView;
+
+import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -73,9 +77,35 @@ public class AuthController {
     }
 
     @GetMapping("/oauth/{provider}/login")
-    public RedirectView oauthLogin(@PathVariable String provider) {
+    public Map<String, String> oauthLogin(@PathVariable String provider,
+                                   @RequestParam(required = false) String userId,
+                                   @AuthenticationPrincipal AuthPrincipal principal) {
         requireGithub(provider);
-        return new RedirectView(githubOAuthService.loginRedirectUrl());
+        
+        // Try to get user ID from either principal (if JWT is sent) or from query param
+        UUID actualUserId = null;
+        if (principal != null) {
+            actualUserId = principal.userId();
+            System.out.println("DEBUG: OAuth login - user authenticated via JWT: " + actualUserId);
+        } else if (userId != null && !userId.isBlank()) {
+            try {
+                actualUserId = UUID.fromString(userId);
+                System.out.println("DEBUG: OAuth login - user ID from query param: " + actualUserId);
+            } catch (IllegalArgumentException e) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid user ID");
+            }
+        }
+        
+        if (actualUserId == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User must be authenticated to connect GitHub");
+        }
+        
+        // Embed the user ID in the state parameter so it's available on callback
+        String encryptedState = "login|" + actualUserId;
+        System.out.println("DEBUG: OAuth login initiated for user: " + actualUserId + ", state: " + encryptedState);
+        
+        String redirectUrl = githubOAuthService.loginRedirectUrl(encryptedState);
+        return Map.of("redirectUrl", redirectUrl);
     }
 
     @GetMapping("/oauth/{provider}/authorize")
@@ -87,11 +117,24 @@ public class AuthController {
     }
 
     @GetMapping("/oauth/{provider}/callback")
-    public RedirectView callback(@PathVariable String provider) {
+    public RedirectView callback(@PathVariable String provider,
+                                 @RequestParam String code,
+                                 @RequestParam String state,
+                                 @AuthenticationPrincipal AuthPrincipal principal,
+                                 HttpServletRequest request) {
         requireGithub(provider);
-        // Token exchange is completed once GitHub OAuth app credentials are configured.
-        throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED,
-                "Complete GitHub OAuth token exchange after registering the GitHub App");
+        try {
+            System.out.println("DEBUG: OAuth callback received for provider: " + provider + ", state: " + state);
+            // Exchange code for token and link GitHub account
+            String userId = principal != null ? principal.userId().toString() : null;
+            githubOAuthService.handleCallback(code, state, request.getRemoteAddr(), userId);
+            System.out.println("DEBUG: OAuth callback successful");
+            return new RedirectView("http://localhost:4200/profile/connected-accounts?status=success");
+        } catch (Exception ex) {
+            System.err.println("DEBUG: OAuth callback failed: " + ex.getMessage());
+            ex.printStackTrace();
+            return new RedirectView("http://localhost:4200/profile/connected-accounts?status=error&message=" + ex.getMessage());
+        }
     }
 
     private void requireGithub(String provider) {

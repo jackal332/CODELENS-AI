@@ -101,6 +101,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'dashboard/system-admin',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/dashboard/system-admin-dashboard/system-admin-dashboard.component').then(
+            (m) => m.SystemAdminDashboardComponent
+          ),
+      },
+      {
         path: 'dashboard/team-lead',
         canActivate: [roleGuard('TEAM_LEAD')],
         loadComponent: () =>
@@ -234,48 +242,52 @@ export const routes: Routes = [
       // ── Profile (/profile/*) ──────────────────────────────────────────────
       {
         path: 'profile',
-        pathMatch: 'full',
-        redirectTo: 'profile/overview',
-      },
-      {
-        path: 'profile/overview',
         loadComponent: () =>
-          import('./features/profile/profile-overview/profile-overview.component').then(
-            (m) => m.ProfileOverviewComponent
+          import('./features/profile/profile-wrapper/profile-wrapper.component').then(
+            (m) => m.ProfileWrapperComponent
           ),
-      },
-      {
-        path: 'profile/security',
-        loadComponent: () =>
-          import('./features/profile/profile-security/profile-security.component').then(
-            (m) => m.ProfileSecurityComponent
-          ),
-      },
-      {
-        path: 'profile/connected-accounts',
-        loadComponent: () =>
-          import('./features/profile/profile-connected-accounts/profile-connected-accounts.component').then(
-            (m) => m.ProfileConnectedAccountsComponent
-          ),
-      },
-      {
-        path: 'profile/notifications',
-        redirectTo: 'profile/overview',
-        pathMatch: 'full',
-      },
-      {
-        path: 'profile/api-tokens',
-        loadComponent: () =>
-          import('./features/profile/profile-api-tokens/profile-api-tokens.component').then(
-            (m) => m.ProfileApiTokensComponent
-          ),
-      },
-      {
-        path: 'profile/privacy',
-        loadComponent: () =>
-          import('./features/profile/profile-privacy/profile-privacy.component').then(
-            (m) => m.ProfilePrivacyComponent
-          ),
+        children: [
+          {
+            path: 'overview',
+            loadComponent: () =>
+              import('./features/profile/profile-overview/profile-overview.component').then(
+                (m) => m.ProfileOverviewComponent
+              ),
+          },
+          {
+            path: 'security',
+            loadComponent: () =>
+              import('./features/profile/profile-security/profile-security.component').then(
+                (m) => m.ProfileSecurityComponent
+              ),
+          },
+          {
+            path: 'connected-accounts',
+            loadComponent: () =>
+              import('./features/profile/profile-connected-accounts/profile-connected-accounts.component').then(
+                (m) => m.ProfileConnectedAccountsComponent
+              ),
+          },
+          {
+            path: 'api-tokens',
+            loadComponent: () =>
+              import('./features/profile/profile-api-tokens/profile-api-tokens.component').then(
+                (m) => m.ProfileApiTokensComponent
+              ),
+          },
+          {
+            path: 'privacy',
+            loadComponent: () =>
+              import('./features/profile/profile-privacy/profile-privacy.component').then(
+                (m) => m.ProfilePrivacyComponent
+              ),
+          },
+          {
+            path: '',
+            pathMatch: 'full',
+            redirectTo: 'overview',
+          },
+        ],
       },
       {
         path: 'profile/verify-email/:token',
@@ -319,27 +331,11 @@ export const routes: Routes = [
 
       // ── Admin console (/admin/*) ──────────────────────────────────────────
       {
-        path: 'admin',
-        canActivate: [roleGuard('ADMIN')],
-        loadComponent: () =>
-          import('./features/admin/admin-overview/admin-overview.component').then(
-            (m) => m.AdminOverviewComponent
-          ),
-      },
-      {
         path: 'admin/users',
         canActivate: [roleGuard('ADMIN')],
         loadComponent: () =>
           import('./features/admin/admin-users/admin-users.component').then(
             (m) => m.AdminUsersComponent
-          ),
-      },
-      {
-        path: 'admin/invitations',
-        canActivate: [roleGuard('ADMIN')],
-        loadComponent: () =>
-          import('./features/admin/admin-invitations/admin-invitations.component').then(
-            (m) => m.AdminInvitationsComponent
           ),
       },
       {
@@ -362,14 +358,6 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/settings/organization/organization.component').then(
             (m) => m.OrganizationComponent
-          ),
-      },
-      {
-        path: 'admin/policies',
-        canActivate: [roleGuard('ADMIN')],
-        loadComponent: () =>
-          import('./features/admin/admin-policies/admin-policies.component').then(
-            (m) => m.AdminPoliciesComponent
           ),
       },
       {

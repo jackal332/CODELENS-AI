@@ -4,12 +4,14 @@ import com.codebuddies.review.audit.AuditService;
 import com.codebuddies.review.config.AppProperties;
 import com.codebuddies.review.domain.LoginAttempt;
 import com.codebuddies.review.domain.RefreshToken;
+import com.codebuddies.review.domain.SecurityEventType;
 import com.codebuddies.review.domain.UserAccount;
 import com.codebuddies.review.domain.UserStatus;
 import com.codebuddies.review.repo.LoginAttemptRepository;
 import com.codebuddies.review.repo.RefreshTokenRepository;
 import com.codebuddies.review.repo.UserAccountRepository;
 import com.codebuddies.review.security.JwtService;
+import com.codebuddies.review.security.SecurityEventService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -28,17 +30,20 @@ public class AuthService {
     private final UserAccountRepository users;
     private final RefreshTokenRepository refreshTokens;
     private final LoginAttemptRepository loginAttempts;
+    private final SecurityEventService securityEventService;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AppProperties properties;
     private final AuditService auditService;
 
     public AuthService(UserAccountRepository users, RefreshTokenRepository refreshTokens,
-                       LoginAttemptRepository loginAttempts, PasswordEncoder passwordEncoder,
-                       JwtService jwtService, AppProperties properties, AuditService auditService) {
+                       LoginAttemptRepository loginAttempts, SecurityEventService securityEventService,
+                       PasswordEncoder passwordEncoder, JwtService jwtService, 
+                       AppProperties properties, AuditService auditService) {
         this.users = users;
         this.refreshTokens = refreshTokens;
         this.loginAttempts = loginAttempts;
+        this.securityEventService = securityEventService;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.properties = properties;
@@ -50,18 +55,26 @@ public class AuthService {
         UserAccount user = users.findByEmailIgnoreCase(email).orElse(null);
         if (user == null) {
             loginAttempts.save(LoginAttempt.of(email, false, ip));
+            securityEventService.logEvent(null, email, SecurityEventType.LOGIN_FAILED, 
+                false, ip, null, "Invalid credentials");
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
         }
         if (user.isDisabled()) {
             loginAttempts.save(LoginAttempt.of(email, false, ip));
+            securityEventService.logEvent(user.getId(), email, SecurityEventType.LOGIN_FAILED, 
+                false, ip, null, "Account is disabled");
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account is disabled");
         }
         if (user.getStatus() == UserStatus.SUSPENDED) {
             loginAttempts.save(LoginAttempt.of(email, false, ip));
+            securityEventService.logEvent(user.getId(), email, SecurityEventType.LOGIN_FAILED, 
+                false, ip, null, "Account is suspended");
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account is suspended");
         }
         if (user.isLocked()) {
             loginAttempts.save(LoginAttempt.of(email, false, ip));
+            securityEventService.logEvent(user.getId(), email, SecurityEventType.ACCOUNT_LOCKED, 
+                false, ip, null, "Account locked after failed attempts");
             auditService.record(user.getId(), "LOGIN_LOCKED", "User", user.getId().toString(), Map.of("ip", ip));
             throw new ResponseStatusException(HttpStatus.LOCKED, "Account locked after failed attempts");
         }
@@ -69,11 +82,15 @@ public class AuthService {
             user.registerFailedLogin();
             users.save(user);
             loginAttempts.save(LoginAttempt.of(email, false, ip));
+            securityEventService.logEvent(user.getId(), email, SecurityEventType.LOGIN_FAILED, 
+                false, ip, null, "Invalid password");
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
         }
         user.registerSuccessfulLogin();
         users.save(user);
         loginAttempts.save(LoginAttempt.of(email, true, ip));
+        securityEventService.logEvent(user.getId(), email, SecurityEventType.LOGIN_SUCCESS, 
+            true, ip, null, null);
         auditService.record(user.getId(), "LOGIN_SUCCESS", "User", user.getId().toString(), Map.of("ip", ip));
         return issueTokens(user, UUID.randomUUID());
     }
@@ -102,6 +119,12 @@ public class AuthService {
         refreshTokens.findByTokenHash(TokenHasher.sha256(refreshTokenValue)).ifPresent(token -> {
             token.revoke();
             refreshTokens.save(token);
+            
+            users.findById(token.getUserId()).ifPresent(user -> {
+                securityEventService.logEvent(user.getId(), user.getEmail(), 
+                    SecurityEventType.LOGOUT, true, null, null, null);
+            });
+            
             auditService.record(token.getUserId(), "LOGOUT", "RefreshToken", token.getId().toString(), Map.of());
         });
     }

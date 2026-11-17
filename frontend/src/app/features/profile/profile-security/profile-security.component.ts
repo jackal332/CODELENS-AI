@@ -1,6 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
@@ -32,8 +31,6 @@ interface LoginAttempt {
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    RouterLink,
-    RouterLinkActive,
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
@@ -44,31 +41,22 @@ interface LoginAttempt {
     DatePipe,
   ],
   template: `
-    <section class="profile-wrap">
-      <nav class="profile-tabs" aria-label="Profile navigation">
-        <a routerLink="/profile/overview" routerLinkActive="active">Overview</a>
-        <a routerLink="/profile/security" routerLinkActive="active">Security</a>
-        <a routerLink="/profile/connected-accounts" routerLinkActive="active">Connected accounts</a>
-        <a routerLink="/profile/notifications" routerLinkActive="active">Notifications</a>
-        <a routerLink="/profile/api-tokens" routerLinkActive="active">API tokens</a>
-        <a routerLink="/profile/privacy" routerLinkActive="active">Data & privacy</a>
-      </nav>
-
+    <div class="security-wrapper">
       <!-- Change Password -->
-      <div class="panel">
-        <h2>Change password</h2>
+      <div class="section">
+        <h2 class="section-heading">Change password</h2>
         @if (pwSuccess) {
           <p class="success-msg"><mat-icon>check_circle</mat-icon> {{ pwSuccess }}</p>
         }
-        <form [formGroup]="pwForm" (ngSubmit)="changePassword()">
-          <mat-form-field appearance="outline" class="full">
+        <form [formGroup]="pwForm" (ngSubmit)="changePassword()" class="form-grid">
+          <mat-form-field appearance="outline" class="full-width">
             <mat-label>Current password</mat-label>
             <input matInput [type]="showCurrent ? 'text' : 'password'" formControlName="currentPassword" />
             <button mat-icon-button matSuffix type="button" (click)="showCurrent = !showCurrent" [attr.aria-label]="showCurrent ? 'Hide' : 'Show'">
               <mat-icon>{{ showCurrent ? 'visibility_off' : 'visibility' }}</mat-icon>
             </button>
           </mat-form-field>
-          <mat-form-field appearance="outline" class="full">
+          <mat-form-field appearance="outline" class="full-width">
             <mat-label>New password</mat-label>
             <input matInput [type]="showNew ? 'text' : 'password'" formControlName="newPassword" (input)="checkStrength()" />
             <button mat-icon-button matSuffix type="button" (click)="showNew = !showNew" [attr.aria-label]="showNew ? 'Hide' : 'Show'">
@@ -80,7 +68,7 @@ interface LoginAttempt {
             <div class="bar-fill"></div>
             <span class="label">{{ strengthLabel }}</span>
           </div>
-          <mat-form-field appearance="outline" class="full">
+          <mat-form-field appearance="outline" class="full-width">
             <mat-label>Confirm new password</mat-label>
             <input matInput [type]="showConfirm ? 'text' : 'password'" formControlName="confirmPassword" />
             <button mat-icon-button matSuffix type="button" (click)="showConfirm = !showConfirm">
@@ -94,13 +82,15 @@ interface LoginAttempt {
         </form>
       </div>
 
+      <mat-divider></mat-divider>
+
       <!-- Active Sessions -->
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Active sessions</h2>
+      <div class="section">
+        <div class="section-header">
+          <h2 class="section-heading">Active sessions</h2>
           <button mat-stroked-button color="warn" type="button" (click)="signOutAll()" [disabled]="revoking">Sign out all other sessions</button>
         </div>
-        <table mat-table [dataSource]="sessions" class="full">
+        <table mat-table [dataSource]="sessions" class="sessions-table">
           <ng-container matColumnDef="device">
             <th mat-header-cell *matHeaderCellDef>Device</th>
             <td mat-cell *matCellDef="let s">
@@ -129,10 +119,12 @@ interface LoginAttempt {
         </table>
       </div>
 
+      <mat-divider></mat-divider>
+
       <!-- Login History -->
-      <div class="panel">
-        <h2>Login history</h2>
-        <table mat-table [dataSource]="loginHistory" class="full">
+      <div class="section">
+        <h2 class="section-heading">Login history</h2>
+        <table mat-table [dataSource]="loginHistory" class="login-table">
           <ng-container matColumnDef="time">
             <th mat-header-cell *matHeaderCellDef>Time</th>
             <td mat-cell *matCellDef="let l">{{ l.createdAt | date:'medium' }}</td>
@@ -157,29 +149,138 @@ interface LoginAttempt {
           <tr mat-row *matRowDef="let r; columns: historyCols" [class.failed-row]="!r.success"></tr>
         </table>
       </div>
-    </section>
+    </div>
   `,
   styles: [`
-    .profile-wrap { display: grid; gap: 1.25rem; max-width: 720px; }
-    .profile-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; border-bottom: 1px solid var(--cl-border); padding-bottom: 0.5rem; }
-    .profile-tabs a { padding: 0.4rem 0.85rem; border-radius: 6px; font-size: 0.9rem; text-decoration: none; color: var(--cl-muted); }
-    .profile-tabs a.active { background: var(--cl-primary); color: #fff; }
-    .panel { background: var(--cl-surface); border: 1px solid var(--cl-border); border-radius: 12px; padding: 1.5rem; display: grid; gap: 0.9rem; }
-    .panel-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
-    h2 { font-family: var(--cl-display); margin: 0; font-size: 1.15rem; }
-    form { display: grid; gap: 0.4rem; }
-    .full { width: 100%; }
-    .success-msg { display: flex; align-items: center; gap: 0.4rem; color: #059669; margin: 0; }
-    .strength-bar { position: relative; height: 6px; background: var(--cl-border); border-radius: 4px; overflow: hidden; margin-bottom: 0.25rem; }
-    .strength-bar .bar-fill { height: 100%; width: 0; transition: width 0.3s, background 0.3s; border-radius: 4px; }
+    .security-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .section-heading {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin: 0;
+      color: #333;
+    }
+
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .full-width {
+      width: 100%;
+    }
+
+    .success-msg {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: #059669;
+      margin: 0;
+      padding: 0.75rem;
+      background: #e8f5e9;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+
+    .strength-bar {
+      position: relative;
+      height: 6px;
+      background: #e0e0e0;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 0.5rem;
+    }
+
+    .strength-bar .bar-fill {
+      height: 100%;
+      width: 0;
+      transition: width 0.3s, background 0.3s;
+      border-radius: 4px;
+    }
+
     .strength-bar[data-level="1"] .bar-fill { width: 25%; background: #dc2626; }
     .strength-bar[data-level="2"] .bar-fill { width: 50%; background: #f59e0b; }
     .strength-bar[data-level="3"] .bar-fill { width: 75%; background: #3b82f6; }
     .strength-bar[data-level="4"] .bar-fill { width: 100%; background: #059669; }
-    .strength-bar .label { position: absolute; right: 0; top: 8px; font-size: 0.75rem; color: var(--cl-muted); }
-    .success-chip { background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 9999px; font-size: 0.8rem; }
-    .fail-chip { background: #fee2e2; color: #991b1b; padding: 2px 8px; border-radius: 9999px; font-size: 0.8rem; }
-    .failed-row td { color: var(--cl-muted); }
+
+    .strength-bar .label {
+      position: absolute;
+      right: 0;
+      top: 8px;
+      font-size: 0.75rem;
+      color: #999;
+    }
+
+    button {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .sessions-table,
+    .login-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .sessions-table th,
+    .login-table th {
+      background: #f5f5f5;
+      border-bottom: 1px solid #e0e0e0;
+      padding: 0.75rem;
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #666;
+    }
+
+    .sessions-table td,
+    .login-table td {
+      padding: 0.75rem;
+      border-bottom: 1px solid #e0e0e0;
+      font-size: 0.9rem;
+    }
+
+    .success-chip {
+      background: #dcfce7;
+      color: #166534;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .fail-chip {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .failed-row td {
+      color: #999;
+    }
   `],
 })
 export class ProfileSecurityComponent implements OnInit {

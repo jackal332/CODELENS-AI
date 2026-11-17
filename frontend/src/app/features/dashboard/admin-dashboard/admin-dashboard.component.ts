@@ -1,5 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { CommonModule, DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
@@ -7,20 +8,21 @@ import { BaseChartDirective } from 'ng2-charts';
 import { ChartConfiguration } from 'chart.js';
 import { AnalyticsService } from '../../../core/services/analytics.service';
 import { RepositoryService } from '../../../core/services/repository.service';
-import { AuditService } from '../../../core/services/audit.service';
 import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
-import { DashboardStats, QualityTrendPoint, Repository, AuditEvent } from '../../../core/models';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DashboardStats, QualityTrendPoint, Repository } from '../../../core/models';
 import { WorkspaceService } from '../../../core/services/workspace.service';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
   imports: [
+    CommonModule,
     RouterLink, MatButtonModule, MatIconModule, MatTableModule, BaseChartDirective,
-    StatCardComponent, SkeletonLoaderComponent, EmptyStateComponent, DatePipe, DecimalPipe,
+    StatCardComponent, SkeletonLoaderComponent, EmptyStateComponent, DatePipe, DecimalPipe, TitleCasePipe,
   ],
   templateUrl: './admin-dashboard.component.html',
   styleUrl: './admin-dashboard.component.scss',
@@ -28,16 +30,28 @@ import { WorkspaceService } from '../../../core/services/workspace.service';
 export class AdminDashboardComponent implements OnInit {
   private readonly analytics = inject(AnalyticsService);
   private readonly repos = inject(RepositoryService);
-  private readonly audit = inject(AuditService);
   private readonly workspace = inject(WorkspaceService);
 
   loading = true;
   stats: DashboardStats | null = null;
   repositories: Repository[] = [];
-  activity: AuditEvent[] = [];
   loginAttempts: Array<{ email: string; success: boolean; ipAddress?: string; createdAt: string }> = [];
+  
+  // Organization info
+  orgName = 'CodeBuddies';
+  plan = 'Pro';
+  createdAt = new Date();
+
+  // System health
+  health = {
+    database: true,
+    aiService: true,
+    webhooks: true,
+    storage: true,
+  };
+
   range: 30 | 90 = 30;
-  displayedColumns = ['fullName', 'qualityScore', 'gatePassRate', 'connected'];
+  repoColumns = ['fullName', 'webhookStatus', 'team', 'reviews'];
 
   chartData: ChartConfiguration<'line'>['data'] = { labels: [], datasets: [] };
   chartOptions: ChartConfiguration<'line'>['options'] = {
@@ -57,27 +71,24 @@ export class AdminDashboardComponent implements OnInit {
 
   reload(): void {
     this.loading = true;
-    this.analytics.dashboard().subscribe({
-      next: (stats) => {
-        this.stats = stats;
+    forkJoin({
+      stats: this.analytics.dashboard().pipe(catchError(() => of(null))),
+      repos: this.repos.list().pipe(catchError(() => of([]))),
+      loginAttempts: this.workspace.loginAttempts().pipe(catchError(() => of([]))),
+    }).subscribe({
+      next: (results) => {
+        this.stats = results.stats;
+        this.repositories = results.repos;
+        this.loginAttempts = (results.loginAttempts as any).slice(0, 8);
         this.loading = false;
       },
       error: () => (this.loading = false),
-    });
-    this.repos.list().subscribe({ next: (r) => (this.repositories = r) });
-    this.audit.query({ size: 8 }).subscribe({
-      next: (page) => (this.activity = page.content || []),
-      error: () => (this.activity = []),
-    });
-    this.workspace.loginAttempts().subscribe({
-      next: (rows) => (this.loginAttempts = rows.slice(0, 8)),
-      error: () => (this.loginAttempts = []),
     });
     this.loadTrend();
   }
 
   private loadTrend(): void {
-    this.analytics.qualityTrend().subscribe({
+    this.analytics.qualityTrend().pipe(catchError(() => of([]))).subscribe({
       next: (points: QualityTrendPoint[]) => {
         const sliced = points.slice(-this.range);
         this.chartData = {

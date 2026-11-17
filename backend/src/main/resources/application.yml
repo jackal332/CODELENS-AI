@@ -75,8 +75,8 @@ app:
 # ============================================================================
   github:
     api-base: ${APP_GITHUB_API_BASE:https://api.github.com}
-    client-id: ${APP_GITHUB_CLIENT_ID:}
-    client-secret: ${APP_GITHUB_CLIENT_SECRET:}
+    client-id: ${APP_GITHUB_CLIENT_ID:Ov23liynFSznuubwXP8M}
+    client-secret: ${APP_GITHUB_CLIENT_SECRET:b1077abb4232343f746e64b6a4784f1d73fb9160}
     oauth-redirect: ${APP_GITHUB_OAUTH_REDIRECT:http://localhost:8080/api/auth/oauth/github/callback}
 
 # ============================================================================

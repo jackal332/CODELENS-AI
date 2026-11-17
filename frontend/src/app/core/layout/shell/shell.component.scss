@@ -7,9 +7,9 @@
 
 .nav {
   width: 260px;
-  background: #07140f;
-  color: #e8f5ef;
-  border-right: 1px solid rgba(232, 245, 239, 0.08);
+  background: #ffffff;
+  color: #333333;
+  border-right: 1px solid var(--cl-border);
   padding: 1rem 0.75rem;
   display: flex;
   flex-direction: column;
@@ -63,7 +63,7 @@
   font-size: 0.65rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #7d9b8d;
+  color: #999999;
 }
 
 ::ng-deep .nav mat-nav-list {
@@ -76,12 +76,12 @@
 }
 
 ::ng-deep .nav .mat-mdc-list-item {
-  color: #d7eee4 !important;
+  color: #555555 !important;
 }
 
 ::ng-deep .nav .mdc-list-item__start {
   margin-right: 0.65rem !important;
-  color: #9fbfb0;
+  color: #999999;
 }
 
 ::ng-deep .nav a.active .mdc-list-item__start {
@@ -154,7 +154,7 @@ a.active {
 .sidebar-footer {
   margin-top: auto;
   padding: 1rem 0.75rem;
-  border-top: 1px solid rgba(232, 245, 239, 0.08);
+  border-top: 1px solid var(--cl-border);
   background: transparent;
 }
 
@@ -163,14 +163,14 @@ a.active {
   display: flex;
   justify-content: flex-start;
   gap: 0.5rem;
-  color: #e8f5ef;
+  color: #333333;
   border-radius: 10px;
   text-transform: none;
   font-weight: 500;
 }
 
 .logout-button:hover {
-  background: var(--cl-accent-soft);
+  background: #f0f0f0;
 }
 
 @media (max-width: 800px) {

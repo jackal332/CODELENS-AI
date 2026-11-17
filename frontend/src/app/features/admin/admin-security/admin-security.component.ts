@@ -13,11 +13,13 @@ import { WorkspaceService } from '../../../core/services/workspace.service';
 interface SecurityEvent {
   id: string;
   userId?: string;
-  userEmail?: string;
+  email?: string;
   eventType: string;
-  result: 'success' | 'failure' | 'blocked';
+  success: boolean;
   ipAddress?: string;
+  userAgent?: string;
   deviceInfo?: string;
+  reason?: string;
   createdAt: string;
 }
 
@@ -52,10 +54,9 @@ interface SecurityEvent {
         <mat-form-field appearance="outline">
           <mat-label>Result</mat-label>
           <mat-select formControlName="result">
-            <mat-option value="">All</mat-option>
+            <mat-option value="All">All</mat-option>
             <mat-option value="success">Success</mat-option>
             <mat-option value="failure">Failure</mat-option>
-            <mat-option value="blocked">Blocked</mat-option>
           </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline">
@@ -84,34 +85,46 @@ interface SecurityEvent {
           </ng-container>
           <ng-container matColumnDef="user">
             <th mat-header-cell *matHeaderCellDef>User</th>
-            <td mat-cell *matCellDef="let e">{{ e.userEmail || e.userId || '—' }}</td>
+            <td mat-cell *matCellDef="let e">{{ e.email || e.userId || '—' }}</td>
           </ng-container>
           <ng-container matColumnDef="event">
             <th mat-header-cell *matHeaderCellDef>Event</th>
-            <td mat-cell *matCellDef="let e"><code>{{ e.eventType }}</code></td>
+            <td mat-cell *matCellDef="let e"><code>{{ formatEventType(e.eventType) }}</code></td>
           </ng-container>
           <ng-container matColumnDef="result">
             <th mat-header-cell *matHeaderCellDef>Result</th>
             <td mat-cell *matCellDef="let e">
-              <span class="result-badge" [attr.data-result]="e.result">{{ e.result }}</span>
+              <span class="result-badge" [attr.data-result]="e.success ? 'success' : 'failure'">
+                {{ e.success ? 'Success' : 'Failure' }}
+              </span>
             </td>
           </ng-container>
           <ng-container matColumnDef="ip">
             <th mat-header-cell *matHeaderCellDef>IP address</th>
             <td mat-cell *matCellDef="let e">{{ e.ipAddress || '—' }}</td>
           </ng-container>
-          <ng-container matColumnDef="device">
-            <th mat-header-cell *matHeaderCellDef>Device</th>
-            <td mat-cell *matCellDef="let e">{{ e.deviceInfo || '—' }}</td>
+          <ng-container matColumnDef="reason">
+            <th mat-header-cell *matHeaderCellDef>Reason</th>
+            <td mat-cell *matCellDef="let e">{{ e.reason || '—' }}</td>
           </ng-container>
           <tr mat-header-row *matHeaderRowDef="cols"></tr>
-          <tr mat-row *matRowDef="let r; columns: cols" [class.failed-row]="r.result === 'failure' || r.result === 'blocked'"></tr>
+          <tr mat-row *matRowDef="let r; columns: cols" [class.failed-row]="!r.success"></tr>
         </table>
       }
     </div>
   `,
   styles: [`
-    .admin-security { display: grid; gap: 1.25rem; }
+    ::ng-deep .content {
+      max-width: none !important;
+      margin: 0 !important;
+    }
+    
+    .admin-security { 
+      display: grid; 
+      gap: 1.25rem; 
+      padding: 0.5cm;
+      width: 100%;
+    }
     .page-head h1 { font-family: var(--cl-display); margin: 0; font-size: 1.4rem; }
     .muted { color: var(--cl-muted); margin: 0; font-size: 0.875rem; }
     .filters { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
@@ -122,7 +135,6 @@ interface SecurityEvent {
     .result-badge { padding: 3px 10px; border-radius: 9999px; font-size: 0.8rem; font-weight: 500; }
     .result-badge[data-result="success"] { background: #dcfce7; color: #166534; }
     .result-badge[data-result="failure"] { background: #fee2e2; color: #991b1b; }
-    .result-badge[data-result="blocked"] { background: #fef3c7; color: #92400e; }
     .failed-row td { background: color-mix(in srgb, #dc2626 4%, transparent); }
   `],
 })
@@ -132,11 +144,11 @@ export class AdminSecurityComponent implements OnInit {
 
   events: SecurityEvent[] = [];
   loading = true;
-  cols = ['time', 'user', 'event', 'result', 'ip', 'device'];
+  cols = ['time', 'user', 'event', 'result', 'ip', 'reason'];
 
   readonly filters = this.fb.nonNullable.group({
     email: [''],
-    result: [''],
+    result: ['All'],
     from: [''],
     to: [''],
   });
@@ -148,9 +160,16 @@ export class AdminSecurityComponent implements OnInit {
   reload(): void {
     this.loading = true;
     const f = this.filters.getRawValue();
-    this.workspace.getSecurityEvents?.(f).subscribe({
+    this.workspace.getSecurityEvents(f).subscribe({
       next: (evs) => { this.events = evs || []; this.loading = false; },
       error: () => (this.loading = false),
     });
+  }
+
+  formatEventType(type: string): string {
+    return type.replace(/_/g, ' ').toLowerCase()
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
   }
 }

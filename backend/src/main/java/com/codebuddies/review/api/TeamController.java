@@ -42,8 +42,8 @@ public class TeamController {
     }
 
     @GetMapping
-    public List<Team> list() {
-        return teams.findAll();
+    public List<Dto.TeamView> list() {
+        return workspace.getTeamsWithStats();
     }
 
     @PostMapping

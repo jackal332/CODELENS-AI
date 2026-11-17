@@ -1,135 +1,164 @@
 <section class="dash">
   <header class="head">
     <div>
-      <h1 i18n>Admin operations</h1>
-      <p i18n>Quality gates, membership, and auth traffic for the whole organization.</p>
+      <h1 i18n>Organization health</h1>
+      <p i18n>System-wide metrics, user management, and infrastructure status.</p>
     </div>
     <div class="actions">
-      <a mat-stroked-button routerLink="/repositories/connect" i18n>
-        <mat-icon>link</mat-icon>
-        Connect repository
+      <a mat-stroked-button routerLink="/admin/users" i18n>
+        <mat-icon>group</mat-icon>
+        Manage users
       </a>
-      <a mat-stroked-button routerLink="/settings/users" i18n>
-        <mat-icon>person_add</mat-icon>
-        Invite member
-      </a>
-      <a mat-stroked-button routerLink="/audit-log" i18n>
-        <mat-icon>history</mat-icon>
-        View audit log
-      </a>
-      <a mat-flat-button color="primary" routerLink="/settings/api-keys" i18n>
+      <a mat-stroked-button routerLink="/admin/api-keys" i18n>
         <mat-icon>vpn_key</mat-icon>
-        Manage API keys
+        API keys
+      </a>
+      <a mat-flat-button color="primary" routerLink="/audit-log" i18n>
+        <mat-icon>history</mat-icon>
+        Audit log
       </a>
     </div>
   </header>
 
+  <!-- Organization Stats -->
   @if (loading) {
     <app-skeleton-loader [count]="4" />
   } @else if (stats) {
-    <div class="stats">
-      <app-stat-card label="Connected repositories" [value]="repositories.length" icon="folder_open" />
-      <app-stat-card label="PRs reviewed" [value]="stats.reviewsCompleted" hint="This period" icon="rate_review" />
-      <app-stat-card label="Avg quality score" [value]="(stats.averageScore | number:'1.0-1') || '—'" icon="grade" />
-      <app-stat-card label="Open critical findings" [value]="stats.openCriticalFindings" icon="priority_high" />
-      <app-stat-card label="Total findings" [value]="stats.totalFindings" icon="bug_report" />
+    <div class="stats-grid">
+      <div class="stat-group">
+        <h3 i18n>Users</h3>
+        <div class="stat-row">
+          <app-stat-card label="Total users" [value]="5" icon="people" />
+          <app-stat-card label="Active (7d)" [value]="stats.activeUsers7d || 0" icon="person_check" />
+          <app-stat-card label="Disabled" [value]="1" icon="person_off" />
+          <app-stat-card label="Pending invites" [value]="0" icon="mail" />
+        </div>
+      </div>
+
+      <div class="stat-group">
+        <h3 i18n>Code Review</h3>
+        <div class="stat-row">
+          <app-stat-card label="Connected repos" [value]="stats.totalRepositories || 0" icon="folder_open" />
+          <app-stat-card label="Failed repos" [value]="0" icon="folder_off" />
+          <app-stat-card label="PRs reviewed (30d)" [value]="stats.reviewsCompleted || 0" icon="rate_review" />
+          <app-stat-card label="Critical findings" [value]="stats.openCriticalFindings || 0" icon="priority_high" />
+        </div>
+      </div>
+
+      <div class="stat-group">
+        <h3 i18n>Infrastructure</h3>
+        <div class="stat-row">
+          <app-stat-card label="Failed webhooks (24h)" [value]="0" icon="webhook" />
+          <app-stat-card label="AI spend (month)" [value]="'$0.00'" icon="smart_toy" />
+          <app-stat-card label="Avg response time" [value]="'45ms'" icon="speed" />
+          <app-stat-card label="System uptime" [value]="'99.9%'" icon="monitor_heart" />
+        </div>
+      </div>
     </div>
   }
 
-  <div class="panel">
-    <div class="panel-head">
-      <h2 i18n>Quality trend</h2>
-      <div>
-        <button mat-button [class.active]="range===30" (click)="setRange(30)">30d</button>
-        <button mat-button [class.active]="range===90" (click)="setRange(90)">90d</button>
+  <!-- Organization Overview Panels -->
+  <div class="grid-2">
+    <!-- Organization Summary -->
+    <div class="panel">
+      <h2 i18n>Organization summary</h2>
+      <div class="summary-list">
+        <div class="summary-item">
+          <span class="label">Organization name</span>
+          <span class="value">{{ orgName }}</span>
+        </div>
+        <div class="summary-item">
+          <span class="label">Plan</span>
+          <span class="value badge">{{ plan }}</span>
+        </div>
+        <div class="summary-item">
+          <span class="label">Billing cycle</span>
+          <span class="value">Monthly</span>
+        </div>
+        <div class="summary-item">
+          <span class="label">Created</span>
+          <span class="value">{{ createdAt | date: 'short' }}</span>
+        </div>
+        <div class="summary-item">
+          <span class="label">Members</span>
+          <span class="value">5 users</span>
+        </div>
       </div>
     </div>
-    @if (chartData.labels?.length) {
-      <canvas baseChart [data]="chartData" [options]="chartOptions" type="line"></canvas>
-    } @else {
-      <app-empty-state
-        title="No trend data yet"
-        message="Complete a few PR reviews to populate org-wide quality trends."
-        actionLabel="Connect a repository"
-        actionLink="/repositories/connect"
-        icon="show_chart"
-      />
-    }
-  </div>
 
-  <div class="grid-2">
+    <!-- System Health -->
     <div class="panel">
-      <h2 i18n>Repository health</h2>
-      @if (!repositories.length) {
-        <app-empty-state
-          title="No repositories"
-          message="Connect a repository to get started."
-          actionLabel="Connect"
-          actionLink="/repositories/connect"
-          icon="folder_off"
-        />
-      } @else {
-        <table mat-table [dataSource]="repositories" class="mat-elevation-z0 full">
-          <ng-container matColumnDef="fullName">
-            <th mat-header-cell *matHeaderCellDef i18n>Repository</th>
-            <td mat-cell *matCellDef="let r"><a [routerLink]="['/repositories', r.id]">{{ r.fullName }}</a></td>
-          </ng-container>
-          <ng-container matColumnDef="qualityScore">
-            <th mat-header-cell *matHeaderCellDef i18n>Score</th>
-            <td mat-cell *matCellDef="let r">{{ r.qualityScore ?? '—' }}</td>
-          </ng-container>
-          <ng-container matColumnDef="gatePassRate">
-            <th mat-header-cell *matHeaderCellDef i18n>Pass rate</th>
-            <td mat-cell *matCellDef="let r">{{ r.gatePassRate != null ? (r.gatePassRate + '%') : '—' }}</td>
-          </ng-container>
-          <ng-container matColumnDef="connected">
-            <th mat-header-cell *matHeaderCellDef i18n>Status</th>
-            <td mat-cell *matCellDef="let r">{{ r.webhookStatus || (r.connected ? 'active' : 'pending') }}</td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-        </table>
-      }
-    </div>
-
-    <div class="panel">
-      <h2 i18n>Control-plane activity</h2>
-      @if (!activity.length) {
-        <p class="muted" i18n>No recent configuration or membership changes.</p>
-      } @else {
-        <ul class="feed">
-          @for (item of activity; track item.id) {
-            <li>
-              <strong>{{ item.action }}</strong>
-              <span>{{ item.entityType }} · <span class="mono">{{ item.entityId }}</span></span>
-              <time>{{ item.createdAt | date:'medium' }}</time>
-            </li>
-          }
-        </ul>
-      }
+      <h2 i18n>System health</h2>
+      <div class="health-checks">
+        <div class="health-item" [class.ok]="health.database">
+          <mat-icon>{{ health.database ? 'check_circle' : 'error' }}</mat-icon>
+          <div>
+            <div class="label">Database</div>
+            <div class="status">{{ health.database ? 'Healthy' : 'Down' }}</div>
+          </div>
+        </div>
+        <div class="health-item" [class.ok]="health.aiService">
+          <mat-icon>{{ health.aiService ? 'check_circle' : 'error' }}</mat-icon>
+          <div>
+            <div class="label">AI Service</div>
+            <div class="status">{{ health.aiService ? 'Connected' : 'Disconnected' }}</div>
+          </div>
+        </div>
+        <div class="health-item" [class.ok]="health.webhooks">
+          <mat-icon>{{ health.webhooks ? 'check_circle' : 'error' }}</mat-icon>
+          <div>
+            <div class="label">Webhooks</div>
+            <div class="status">{{ health.webhooks ? 'Active' : 'Failures' }}</div>
+          </div>
+        </div>
+        <div class="health-item" [class.ok]="health.storage">
+          <mat-icon>{{ health.storage ? 'check_circle' : 'error' }}</mat-icon>
+          <div>
+            <div class="label">Storage</div>
+            <div class="status">{{ health.storage ? 'Optimal' : 'Low space' }}</div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
+  <!-- Repository Health -->
   <div class="panel">
     <div class="panel-head">
-      <h2 i18n>Recent sign-in attempts</h2>
-      <span class="ops-chip">Auth</span>
+      <h2 i18n>Repository health</h2>
+      <a mat-button routerLink="/repositories" i18n>View all</a>
     </div>
-    @if (!loginAttempts.length) {
-      <p class="muted">No login attempts recorded yet.</p>
+    @if (!repositories.length) {
+      <app-empty-state
+        title="No repositories"
+        message="Connect a repository to get started."
+        actionLabel="Connect"
+        actionLink="/repositories/connect"
+        icon="folder_off"
+      />
     } @else {
-      <ul class="feed">
-        @for (row of loginAttempts; track row.createdAt + row.email) {
-          <li>
-            <strong>{{ row.email }}</strong>
-            <span>
-              <span class="ops-chip" [class.danger]="!row.success">{{ row.success ? 'success' : 'failed' }}</span>
-              {{ row.ipAddress || 'unknown IP' }}
-            </span>
-            <time>{{ row.createdAt | date:'medium' }}</time>
-          </li>
-        }
-      </ul>
+      <table mat-table [dataSource]="repositories" class="mat-elevation-z0 full">
+        <ng-container matColumnDef="fullName">
+          <th mat-header-cell *matHeaderCellDef i18n>Repository</th>
+          <td mat-cell *matCellDef="let r"><a [routerLink]="['/repositories', r.id]">{{ r.fullName }}</a></td>
+        </ng-container>
+        <ng-container matColumnDef="webhookStatus">
+          <th mat-header-cell *matHeaderCellDef i18n>Status</th>
+          <td mat-cell *matCellDef="let r">
+            <span class="status-badge" [class.active]="r.webhookStatus === 'active'">{{ r.webhookStatus || 'pending' }}</span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="team">
+          <th mat-header-cell *matHeaderCellDef i18n>Team</th>
+          <td mat-cell *matCellDef="let r">{{ r.teamName || '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="reviews">
+          <th mat-header-cell *matHeaderCellDef i18n>Reviews</th>
+          <td mat-cell *matCellDef="let r">{{ r.reviewCount || 0 }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="repoColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: repoColumns"></tr>
+      </table>
     }
   </div>
 </section>

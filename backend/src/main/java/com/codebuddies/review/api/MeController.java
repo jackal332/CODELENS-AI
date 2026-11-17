@@ -44,6 +44,17 @@ public class MeController {
         return Map.of("message", "Password updated");
     }
 
+    @GetMapping("/api/me/connected-accounts")
+    public Map<String, Object> connectedAccounts(@AuthenticationPrincipal AuthPrincipal principal) {
+        return workspace.getConnectedAccounts(principal.userId());
+    }
+
+    @PostMapping("/api/me/unlink-github")
+    public Map<String, String> unlinkGithub(@AuthenticationPrincipal AuthPrincipal principal) {
+        workspace.unlinkGithub(principal.userId());
+        return Map.of("message", "GitHub account unlinked");
+    }
+
     public record ProfileRequest(String displayName, String jobTitle, String timezone, String theme,
                                  String defaultLandingPage, String avatarUrl) {
     }

@@ -6,7 +6,7 @@
         <mat-icon>visibility</mat-icon>
       </span>
       <div>
-        <strong i18n>CodeLens AI</strong>
+        <strong>{{ auth.profile()?.teamName || 'Workspace' }}</strong>
         <small>{{ auth.role() }}</small>
       </div>
     </div>
@@ -39,25 +39,17 @@
       }
       @if (auth.hasRole('ADMIN')) {
         <p class="nav-label">Admin</p>
-        <a mat-list-item routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">
-          <mat-icon matListItemIcon>admin_panel_settings</mat-icon>
-          <span matListItemTitle>Overview</span>
+        <a mat-list-item routerLink="/dashboard/system-admin" routerLinkActive="active">
+          <mat-icon matListItemIcon>show_chart</mat-icon>
+          <span matListItemTitle>Analytics</span>
         </a>
         <a mat-list-item routerLink="/admin/users" routerLinkActive="active">
           <mat-icon matListItemIcon>group</mat-icon>
           <span matListItemTitle>Users</span>
         </a>
-        <a mat-list-item routerLink="/admin/invitations" routerLinkActive="active">
-          <mat-icon matListItemIcon>mail</mat-icon>
-          <span matListItemTitle>Invitations</span>
-        </a>
         <a mat-list-item routerLink="/admin/teams" routerLinkActive="active">
           <mat-icon matListItemIcon>groups</mat-icon>
           <span matListItemTitle>Teams</span>
-        </a>
-        <a mat-list-item routerLink="/admin/policies" routerLinkActive="active">
-          <mat-icon matListItemIcon>policy</mat-icon>
-          <span matListItemTitle>Policies</span>
         </a>
         <a mat-list-item routerLink="/admin/api-keys" routerLinkActive="active">
           <mat-icon matListItemIcon>vpn_key</mat-icon>

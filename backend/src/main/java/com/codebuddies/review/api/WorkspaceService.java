@@ -5,6 +5,7 @@ import com.codebuddies.review.auth.AccountService;
 import com.codebuddies.review.domain.ApiToken;
 import com.codebuddies.review.domain.OrganizationSettings;
 import com.codebuddies.review.domain.Role;
+import com.codebuddies.review.domain.SecurityEventType;
 import com.codebuddies.review.domain.Team;
 import com.codebuddies.review.domain.UserAccount;
 import com.codebuddies.review.domain.UserStatus;
@@ -12,6 +13,7 @@ import com.codebuddies.review.repo.ApiTokenRepository;
 import com.codebuddies.review.repo.OrganizationSettingsRepository;
 import com.codebuddies.review.repo.TeamRepository;
 import com.codebuddies.review.repo.UserAccountRepository;
+import com.codebuddies.review.security.SecurityEventService;
 import com.codebuddies.review.security.TokenHasher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -33,17 +35,20 @@ public class WorkspaceService {
     private final TeamRepository teams;
     private final OrganizationSettingsRepository organizations;
     private final ApiTokenRepository apiTokens;
+    private final SecurityEventService securityEventService;
     private final PasswordEncoder encoder;
     private final AuditService auditService;
     private final AccountService accountService;
 
     public WorkspaceService(UserAccountRepository users, TeamRepository teams,
                             OrganizationSettingsRepository organizations, ApiTokenRepository apiTokens,
-                            PasswordEncoder encoder, AuditService auditService, AccountService accountService) {
+                            SecurityEventService securityEventService, PasswordEncoder encoder, 
+                            AuditService auditService, AccountService accountService) {
         this.users = users;
         this.teams = teams;
         this.organizations = organizations;
         this.apiTokens = apiTokens;
+        this.securityEventService = securityEventService;
         this.encoder = encoder;
         this.auditService = auditService;
         this.accountService = accountService;
@@ -203,10 +208,14 @@ public class WorkspaceService {
         }
         UserAccount user = users.findById(id).orElseThrow();
         if (user.getPasswordHash() == null || !encoder.matches(currentPassword, user.getPasswordHash())) {
+            securityEventService.logEvent(user.getId(), user.getEmail(), 
+                SecurityEventType.PASSWORD_CHANGED, false, null, null, "Current password is incorrect");
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
         }
         user.setPasswordHash(encoder.encode(nextPassword));
         users.save(user);
+        securityEventService.logEvent(user.getId(), user.getEmail(), 
+            SecurityEventType.PASSWORD_CHANGED, true, null, null, null);
         auditService.record(id, "PASSWORD_CHANGED", "User", id.toString(), Map.of("via", "profile"));
     }
 
@@ -227,6 +236,11 @@ public class WorkspaceService {
         ApiToken token = apiTokens.save(ApiToken.create(
                 orgKey ? null : userId, name, raw.substring(0, Math.min(12, raw.length())),
                 TokenHasher.sha256(raw), scopes == null ? "read" : scopes, orgKey, expires));
+        
+        UserAccount user = users.findById(userId).orElseThrow();
+        securityEventService.logEvent(userId, user.getEmail(), 
+            SecurityEventType.API_TOKEN_CREATED, true, null, null, "Token: " + name);
+        
         auditService.record(userId, "API_TOKEN_CREATED", "ApiToken", token.getId().toString(),
                 Map.of("orgKey", orgKey));
         Map<String, Object> body = tokenView(token);
@@ -239,6 +253,11 @@ public class WorkspaceService {
         ApiToken token = apiTokens.findById(tokenId).orElseThrow();
         token.revoke();
         apiTokens.save(token);
+        
+        UserAccount user = users.findById(actorId).orElseThrow();
+        securityEventService.logEvent(actorId, user.getEmail(), 
+            SecurityEventType.API_TOKEN_REVOKED, true, null, null, "Token: " + token.getName());
+        
         auditService.record(actorId, "API_TOKEN_REVOKED", "ApiToken", tokenId.toString(), Map.of());
     }
 
@@ -306,4 +325,64 @@ public class WorkspaceService {
                 .filter(u -> u.getStatus() != UserStatus.DISABLED)
                 .noneMatch(u -> !u.getId().equals(excludeId));
     }
+
+    public Map<String, Object> getConnectedAccounts(UUID userId) {
+        UserAccount user = users.findById(userId).orElseThrow();
+        Map<String, Object> accounts = new LinkedHashMap<>();
+        
+        // GitHub account
+        Map<String, Object> github = new LinkedHashMap<>();
+        if (user.getGithubProviderId() != null && !user.getGithubProviderId().isBlank()) {
+            github.put("provider", "github");
+            github.put("login", user.getGithubProviderId());
+            if (user.getGithubAvatarUrl() != null) {
+                github.put("avatarUrl", user.getGithubAvatarUrl());
+            }
+            github.put("scopes", List.of("user:email", "repo"));
+            github.put("tokenStatus", "valid");
+            github.put("lastUsedAt", Instant.now());
+            accounts.put("github", github);
+        }
+        
+        return accounts;
+    }
+
+    @Transactional
+    public void unlinkGithub(UUID userId) {
+        UserAccount user = users.findById(userId).orElseThrow();
+        user.setGithubProviderId(null);
+        user.setGithubAccessToken(null);
+        user.setGithubAvatarUrl(null);
+        users.save(user);
+        auditService.record(userId, "GITHUB_UNLINKED", "User", userId.toString(), Map.of());
+    }
+
+    public List<Dto.TeamView> getTeamsWithStats() {
+        return teams.findAll().stream().map(team -> {
+            // Count members in this team
+            long memberCount = users.findByTeam_Id(team.getId()).size();
+            
+            // Find team lead (first TEAM_LEAD or ADMIN in the team)
+            String teamLead = users.findByTeam_Id(team.getId()).stream()
+                    .filter(u -> u.getRole() == Role.TEAM_LEAD || u.getRole() == Role.ADMIN)
+                    .findFirst()
+                    .map(UserAccount::getDisplayName)
+                    .orElse(null);
+            
+            // For now, return placeholder values for stats that require repository/review data
+            return new Dto.TeamView(
+                    team.getId(),
+                    team.getName(),
+                    team.getDescription(),
+                    team.getCreatedAt(),
+                    (int) memberCount,
+                    0, // repositoryCount - will be calculated when repos are linked to teams
+                    0, // totalReviews - will be calculated from review history
+                    null, // avgQualityScore - will be calculated from reviews
+                    0, // activeProjects - will be calculated from active repos
+                    teamLead
+            );
+        }).toList();
+    }
 }
+

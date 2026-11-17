@@ -43,6 +43,7 @@ export interface UserProfile {
   avatarUrl?: string;
   timezone?: string;
   jobTitle?: string;
+  theme?: string;
   status?: string;
 }
 
@@ -60,6 +61,8 @@ export interface Repository {
   excludedPaths: string[];
   analysisConfig: Record<string, unknown>;
   teamId: string;
+  teamName?: string;
+  reviewCount?: number;
   webhookStatus?: 'active' | 'failed' | 'pending';
   language?: string;
   lastReviewAt?: string;
@@ -139,6 +142,13 @@ export interface Team {
   id: string;
   name: string;
   description?: string;
+  createdAt?: string;
+  memberCount?: number;
+  repositoryCount?: number;
+  activeProjects?: number;
+  teamLead?: string;
+  totalReviews?: number;
+  avgQualityScore?: number;
 }
 
 export interface DashboardStats {

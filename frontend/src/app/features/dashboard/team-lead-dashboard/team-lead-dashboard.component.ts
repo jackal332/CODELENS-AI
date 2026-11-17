@@ -11,7 +11,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatDividerModule } from '@angular/material/divider';
 import { BaseChartDirective } from 'ng2-charts';
 import { ChartConfiguration } from 'chart.js';
-import { TitleCasePipe, DatePipe } from '@angular/common';
+import { CommonModule, TitleCasePipe, DatePipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { AnalyticsService } from '../../../core/services/analytics.service';
 import { RepositoryService } from '../../../core/services/repository.service';
@@ -31,6 +31,7 @@ import { catchError, map, switchMap } from 'rxjs/operators';
   selector: 'app-team-lead-dashboard',
   standalone: true,
   imports: [
+    CommonModule,
     RouterLink, MatButtonModule, MatIconModule, MatTableModule, BaseChartDirective, TitleCasePipe,
     StatCardComponent, SkeletonLoaderComponent, GateBadgeComponent, EmptyStateComponent,
     MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, ReactiveFormsModule, MatMenuModule, MatDividerModule,
@@ -204,6 +205,7 @@ import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
   selector: 'app-invite-team-member-dialog',
   standalone: true,
   imports: [
+    CommonModule,
     MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule,
     ReactiveFormsModule, MatDialogModule, MatIconModule,
   ],
@@ -214,8 +216,12 @@ import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
         <mat-form-field appearance="outline" class="full">
           <mat-label>Email</mat-label>
           <input matInput type="email" formControlName="email" placeholder="member@example.com" />
-          <mat-error *ngIf="form.get('email')?.hasError('required')">Email is required</mat-error>
-          <mat-error *ngIf="form.get('email')?.hasError('email')">Invalid email</mat-error>
+          @if (form.get('email')?.hasError('required')) {
+            <mat-error>Email is required</mat-error>
+          }
+          @if (form.get('email')?.hasError('email')) {
+            <mat-error>Invalid email</mat-error>
+          }
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="full">

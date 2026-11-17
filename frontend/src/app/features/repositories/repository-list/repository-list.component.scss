@@ -1,56 +1,232 @@
 section {
   width: 100%;
   margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  padding: 0.5cm;
 }
+
+::ng-deep .content {
+  max-width: none !important;
+  margin: 0 !important;
+}
+
 .head {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 1.5rem;
   flex-wrap: wrap;
-  margin-bottom: 1rem;
   align-items: flex-start;
+  padding: 1.5rem;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);
+
+  > div:first-child {
+    flex: 1;
+  }
 }
+
 .head h1 {
-  margin: 0;
+  margin: 0 0 0.3rem;
   font-family: var(--cl-display);
   font-size: 1.8rem;
+  color: #ffffff;
+  font-weight: 700;
 }
+
 .head p {
-  margin: 0.35rem 0 0;
-  color: var(--cl-muted);
+  margin: 0;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.9rem;
 }
+
 .cta {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
+  background: #ffffff !important;
+  color: #10b981 !important;
+  padding: 0.5rem 1rem !important;
+  font-size: 0.9rem;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.95) !important;
+  }
+
+  mat-icon {
+    font-size: 1rem;
+    width: 1rem;
+    height: 1rem;
+  }
 }
+
 .filters {
   display: flex;
-  gap: 0.75rem;
+  gap: 1rem;
   flex-wrap: wrap;
-  margin-bottom: 1rem;
+  align-items: flex-end;
 }
+
+::ng-deep .filters mat-form-field {
+  min-width: 220px;
+  flex: 0 1 auto;
+}
+
+::ng-deep .filters mat-form-field .mdc-text-field {
+  background-color: #ffffff !important;
+}
+
+::ng-deep .filters .mdc-notched-outline__leading,
+::ng-deep .filters .mdc-notched-outline__notch,
+::ng-deep .filters .mdc-notched-outline__trailing {
+  border-color: #d0d0d0 !important;
+}
+
+::ng-deep .filters mat-form-field.mat-focused .mdc-notched-outline__leading,
+::ng-deep .filters mat-form-field.mat-focused .mdc-notched-outline__notch,
+::ng-deep .filters mat-form-field.mat-focused .mdc-notched-outline__trailing {
+  border-color: #10b981 !important;
+}
+
+::ng-deep .filters .mat-mdc-form-field-label {
+  color: #999999 !important;
+  font-size: 0.9rem;
+}
+
+::ng-deep .filters .mat-mdc-form-field.mat-focused .mat-mdc-form-field-label {
+  color: #10b981 !important;
+}
+
+::ng-deep .filters .mat-mdc-text-field-wrapper {
+  padding-bottom: 0.5rem !important;
+}
+
+::ng-deep .filters input.mat-mdc-input-element {
+  font-size: 0.9rem;
+  color: #1a1a1a;
+}
+
+::ng-deep .filters .mat-mdc-form-field-infix {
+  padding: 1rem 0 0.75rem !important;
+}
+
+::ng-deep .filters mat-icon {
+  color: #999999;
+  font-size: 1.1rem;
+}
+
+::ng-deep .filters mat-form-field.mat-focused mat-icon {
+  color: #10b981;
+}
+
 .full {
   width: 100%;
 }
+
 .panel {
   background: #ffffff;
-  border: 1px solid var(--cl-border);
-  border-radius: 14px;
+  border: 1px solid #e0e0e0;
+  border-radius: 10px;
   overflow: hidden;
 }
+
 .status {
   text-transform: uppercase;
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.04em;
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  display: inline-block;
 }
+
 .status.active {
-  color: #059669;
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.1);
 }
+
 .status.failed {
-  color: #fca5a5;
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
 }
+
 .status.pending {
-  color: #fde68a;
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.ops-chip {
+  display: inline-block;
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: #e8f5ef;
+  color: #047857;
+
+  &.warn {
+    background: #fef2f2;
+    color: #991b1b;
+  }
+}
+
+.repo-link {
+  color: #10b981;
+  text-decoration: none;
+  font-weight: 500;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: #f0f0f0;
+  color: #555555;
+
+  &.lang-badge {
+    background: #dbeafe;
+    color: #0369a1;
+  }
+
+  &.team-badge {
+    background: #f3e8ff;
+    color: #7c3aed;
+  }
+}
+
+.score {
+  font-weight: 700;
+  padding: 0.2rem 0.4rem;
+  border-radius: 3px;
+
+  &.high {
+    background: #e8f5ef;
+    color: #047857;
+  }
+
+  &.medium {
+    background: #fef3c7;
+    color: #b45309;
+  }
+
+  &.low {
+    background: #fef2f2;
+    color: #991b1b;
+  }
+}
+
+::ng-deep .warn-action {
+  color: #dc2626 !important;
+  
+  mat-icon {
+    color: #dc2626 !important;
+  }
 }

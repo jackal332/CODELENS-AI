@@ -29,7 +29,7 @@ public class UserAccount {
     @Column(name = "display_name", nullable = false)
     private String displayName;
 
-    @Column(name = "avatar_url")
+    @Column(name = "avatar_url", columnDefinition = "LONGTEXT")
     private String avatarUrl;
 
     @Enumerated(EnumType.STRING)
@@ -42,6 +42,12 @@ public class UserAccount {
 
     @Column(name = "github_provider_id")
     private String githubProviderId;
+
+    @Column(name = "github_access_token", columnDefinition = "LONGTEXT")
+    private String githubAccessToken;
+
+    @Column(name = "github_avatar_url")
+    private String githubAvatarUrl;
 
     @Column(name = "failed_login_attempts", nullable = false)
     private int failedLoginAttempts;
@@ -196,6 +202,24 @@ public class UserAccount {
 
     public void setGithubProviderId(String githubProviderId) {
         this.githubProviderId = githubProviderId;
+    }
+
+    public String getGithubAccessToken() {
+        return githubAccessToken;
+    }
+
+    public void setGithubAccessToken(String githubAccessToken) {
+        this.githubAccessToken = githubAccessToken;
+        this.updatedAt = Instant.now();
+    }
+
+    public String getGithubAvatarUrl() {
+        return githubAvatarUrl;
+    }
+
+    public void setGithubAvatarUrl(String githubAvatarUrl) {
+        this.githubAvatarUrl = githubAvatarUrl;
+        this.updatedAt = Instant.now();
     }
 
     public int getFailedLoginAttempts() {

@@ -37,6 +37,45 @@ def review_files(files: list[dict[str, str]], title: str, description: str) -> l
 
 
 def _call_llm(files: list[dict[str, str]], title: str, description: str, api_key: str) -> dict[str, Any]:
+    provider = os.environ.get("LLM_PROVIDER", "anthropic").lower()
+    
+    if provider == "anthropic":
+        return _call_anthropic(files, title, description, api_key)
+    else:
+        return _call_openai(files, title, description, api_key)
+
+
+def _call_anthropic(files: list[dict[str, str]], title: str, description: str, api_key: str) -> dict[str, Any]:
+    model = os.environ.get("LLM_MODEL", "claude-3-5-sonnet-20241022")
+    user_content = {
+        "title": title,
+        "description": description,
+        "files": files,
+    }
+    
+    headers = {
+        "x-api-key": api_key,
+        "anthropic-version": "2023-06-01",
+        "content-type": "application/json"
+    }
+    
+    body = {
+        "model": model,
+        "max_tokens": 4096,
+        "system": SYSTEM_PROMPT,
+        "messages": [
+            {"role": "user", "content": json.dumps(user_content)}
+        ]
+    }
+    
+    with httpx.Client(timeout=25.0) as client:
+        response = client.post("https://api.anthropic.com/v1/messages", headers=headers, json=body)
+        response.raise_for_status()
+        content = response.json()["content"][0]["text"]
+    return json.loads(content)
+
+
+def _call_openai(files: list[dict[str, str]], title: str, description: str, api_key: str) -> dict[str, Any]:
     base = os.environ.get("LLM_API_BASE", "https://api.openai.com/v1").rstrip("/")
     model = os.environ.get("LLM_MODEL", "gpt-4o-mini")
     user = {
