@@ -11,7 +11,8 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatMenuModule } from '@angular/material/menu';
 import { DatePipe } from '@angular/common';
-import { WorkspaceService } from '../../../core/services/workspace.service';
+import { HttpClient } from '@angular/common/http';
+import { SecurityBannerComponent, BannerStat } from '../../../shared/components/security-banner/security-banner.component';
 
 interface SecurityEvent {
   id: string;
@@ -40,39 +41,23 @@ interface SecurityEvent {
     MatPaginatorModule,
     MatMenuModule,
     DatePipe,
+    SecurityBannerComponent,
   ],
   template: `
-    <div class="security-events">
-      <!-- Header Banner -->
-      <div class="banner">
-        <div class="banner-icon">
-          <mat-icon>security</mat-icon>
-        </div>
-        <div class="banner-content">
-          <div class="banner-label">SECURITY & EVENTS</div>
-          <h1>Security Events</h1>
-          <p>Track detailed audit trails of authentication, access changes and system actions</p>
-          
-          <div class="banner-stats">
-            <div class="stat-item">
-              <mat-icon>description</mat-icon>
-              <span>REAL-TIME MONITORING</span>
-            </div>
-            <div class="stat-item">
-              <mat-icon>security</mat-icon>
-              <span>DETAILED LOGGING</span>
-            </div>
-            <div class="stat-item">
-              <mat-icon>verified</mat-icon>
-              <span>ENHANCED SECURITY</span>
-            </div>
-          </div>
-        </div>
-        <button mat-raised-button color="primary" class="refresh-btn" (click)="refresh()">
-          <mat-icon>refresh</mat-icon>
-          Refresh
-        </button>
+    <div class="page-wrapper">
+      <!-- Fixed Banner Container -->
+      <div class="banner-container">
+        <app-security-banner
+          icon="warning"
+          title="Security Events"
+          description="Track detailed audit trails of authentication, access changes and system actions"
+          [stats]="bannerStats"
+          [onRefresh]="refresh"
+        ></app-security-banner>
       </div>
+
+      <!-- Scrollable Content Container -->
+      <div class="content-container">
 
       <!-- Filters -->
       <div class="filters-card">
@@ -257,84 +242,42 @@ interface SecurityEvent {
           </div>
         }
       </div>
+
+      </div>
     </div>
   `,
   styles: [`
     ::ng-deep .content {
       max-width: none !important;
       margin: 0 !important;
+      padding: 0 !important;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
     }
 
-    .security-events {
-      padding: 0.5cm;
+    .page-wrapper {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .banner-container {
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      z-index: 999;
+    }
+
+    .content-container {
+      flex: 1;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 1.5rem;
-    }
-
-    /* Banner */
-    .banner {
-      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-      border-radius: 12px;
-      padding: 2rem;
-      color: white;
-      display: flex;
-      align-items: flex-start;
-      gap: 1.5rem;
-      position: relative;
-    }
-
-    .banner-icon {
-      background: rgba(255, 255, 255, 0.2);
-      padding: 1rem;
-      border-radius: 12px;
-    }
-
-    .banner-icon mat-icon {
-      font-size: 48px;
-      width: 48px;
-      height: 48px;
-    }
-
-    .banner-content {
-      flex: 1;
-    }
-
-    .banner-label {
-      font-size: 0.75rem;
-      font-weight: 600;
-      letter-spacing: 1px;
-      opacity: 0.9;
-    }
-
-    .banner h1 {
-      margin: 0.5rem 0;
-      font-size: 2rem;
-      font-weight: 700;
-    }
-
-    .banner p {
-      margin: 0;
-      opacity: 0.9;
-    }
-
-    .banner-stats {
-      display: flex;
-      gap: 2rem;
-      margin-top: 1.5rem;
-    }
-
-    .stat-item {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-size: 0.85rem;
-    }
-
-    .refresh-btn {
-      position: absolute;
-      top: 2rem;
-      right: 2rem;
+      padding: 0.5cm;
     }
 
     /* Filters */
@@ -514,7 +457,13 @@ interface SecurityEvent {
   `],
 })
 export class SecurityEventsComponent implements OnInit {
-  private readonly workspace = inject(WorkspaceService);
+  private readonly http = inject(HttpClient);
+
+  bannerStats: BannerStat[] = [
+    { icon: 'description', label: 'REAL-TIME MONITORING' },
+    { icon: 'security', label: 'DETAILED LOGGING' },
+    { icon: 'verified', label: 'ENHANCED SECURITY' },
+  ];
 
   filters = {
     search: '',
@@ -524,10 +473,10 @@ export class SecurityEventsComponent implements OnInit {
   };
 
   stats = {
-    totalEvents: 25,
-    failedLogins: 3,
-    breachAttempts: 2,
-    verifiedUsers: 1,
+    totalEvents: 0,
+    failedLogins: 0,
+    breachAttempts: 0,
+    verifiedUsers: 0,
   };
 
   events: SecurityEvent[] = [];
@@ -542,18 +491,46 @@ export class SecurityEventsComponent implements OnInit {
 
   loadEvents(): void {
     this.loading = true;
-    // Simulate loading with mock data for now
-    this.events = Array.from({ length: 25 }, (_, i) => ({
-      id: `evt_${i}`,
-      time: `Nov ${4 + (i % 20)}, ${10 + (i % 12)}:${28 + (i % 30)}:${12 + (i % 48)}`,
-      user: 'mutindaalbunus5@gmail.com',
-      eventType: i % 2 === 0 ? 'USER_REGISTER_ATTEST' : 'LOGIN_SUCCESS',
-      severity: i % 3 === 0 ? 'Critical' : i % 2 === 0 ? 'Warning' : 'Info',
-      description: `User mutindaalbunus5@gmail.com attempted to access GET https://...`,
-      ipAddress: `192.168.168.${100 + i}`,
-    }));
-    this.applyFilters();
-    this.loading = false;
+    this.http.get<any[]>('/api/security/events').subscribe({
+      next: (apiEvents) => {
+        this.events = apiEvents.map((event, i) => ({
+          id: event.id || `evt_${i}`,
+          time: event.createdAt ? this.formatDate(event.createdAt) : '',
+          user: event.email || 'Unknown',
+          eventType: this.formatEventType(event.eventType),
+          severity: event.success ? 'Info' : 'Warning',
+          description: `User ${event.email} attempted to access ${event.eventType}`,
+          ipAddress: event.ipAddress || '—',
+        }));
+        this.applyFilters();
+        this.updateStats();
+        this.loading = false;
+      },
+      error: (err) => {
+        console.error('Error loading security events:', err);
+        this.loading = false;
+      }
+    });
+  }
+
+  formatDate(date: string): string {
+    return new Date(date).toLocaleString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+  }
+
+  formatEventType(type: string): string {
+    if (!type) return 'Unknown';
+    return type.replace(/_/g, ' ')
+      .toLowerCase()
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
   }
 
   applyFilters(): void {
@@ -569,8 +546,8 @@ export class SecurityEventsComponent implements OnInit {
         event.severity.toLowerCase() === this.filters.severity.toLowerCase();
 
       const matchesStatus = this.filters.status === 'all' || 
-        (this.filters.status === 'success' && event.severity !== 'Critical') ||
-        (this.filters.status === 'failed' && event.severity === 'Critical');
+        (this.filters.status === 'success' && event.severity === 'Info') ||
+        (this.filters.status === 'failed' && event.severity === 'Warning');
 
       return matchesSearch && matchesEventType && matchesSeverity && matchesStatus;
     });
@@ -579,8 +556,9 @@ export class SecurityEventsComponent implements OnInit {
 
   updateStats(): void {
     this.stats.totalEvents = this.filteredEvents.length;
-    this.stats.failedLogins = this.filteredEvents.filter(e => e.severity === 'Critical').length;
-    this.stats.breachAttempts = this.filteredEvents.filter(e => e.eventType === 'USER_REGISTER_ATTEST').length;
+    this.stats.failedLogins = this.filteredEvents.filter(e => e.severity === 'Warning').length;
+    this.stats.breachAttempts = this.filteredEvents.filter(e => e.eventType === 'User Register Attest').length;
+    this.stats.verifiedUsers = new Set(this.filteredEvents.map(e => e.user)).size;
   }
 
   clearFilters(): void {

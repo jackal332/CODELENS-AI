@@ -1,8 +1,0 @@
-.head { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; flex-wrap: wrap; }
-h1 { font-family: var(--cl-display); margin: 0; }
-.muted { color: var(--cl-muted); margin: 0.35rem 0 0; }
-.filters { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 1rem 0; }
-.full { width: 100%; }
-.panel { border: 1px solid var(--cl-border); border-radius: 12px; background: color-mix(in srgb, var(--cl-surface) 90%, transparent); overflow: hidden; }
-.diff { padding: 1rem; margin-top: 1rem; }
-pre { white-space: pre-wrap; margin: 0; color: #047857; }

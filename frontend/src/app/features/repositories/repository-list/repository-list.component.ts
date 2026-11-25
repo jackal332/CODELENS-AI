@@ -17,6 +17,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { SecurityBannerComponent, BannerStat } from '../../../shared/components/security-banner/security-banner.component';
 import { DatePipe } from '@angular/common';
 import { Repository } from '../../../core/models';
 import { combineLatest, startWith } from 'rxjs';
@@ -28,7 +29,7 @@ import { map } from 'rxjs/operators';
   imports: [
     ReactiveFormsModule, RouterLink, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
     MatSelectModule, MatTableModule, MatDialogModule, MatTooltipModule, MatMenuModule, MatDividerModule,
-    MatSlideToggleModule, SkeletonLoaderComponent, EmptyStateComponent, DatePipe,
+    MatSlideToggleModule, SkeletonLoaderComponent, EmptyStateComponent, DatePipe, SecurityBannerComponent,
   ],
   templateUrl: './repository-list.component.html',
   styleUrl: './repository-list.component.scss',
@@ -37,6 +38,12 @@ export class RepositoryListComponent implements OnInit {
   private readonly reposApi = inject(RepositoryService);
   private readonly dialog = inject(MatDialog);
   readonly auth = inject(AuthService);
+
+  bannerStats: BannerStat[] = [
+    { icon: 'storage', label: 'Connected Repositories' },
+    { icon: 'webhook', label: 'Active Webhooks' },
+    { icon: 'assessment', label: 'Quality Tracking' },
+  ];
 
   loading = true;
   all: Repository[] = [];
@@ -126,6 +133,10 @@ export class RepositoryListComponent implements OnInit {
       if (!ok) return;
       this.reposApi.disconnect(repo.id).subscribe({ next: () => this.ngOnInit() });
     });
+  }
+
+  refresh(): void {
+    this.ngOnInit();
   }
 }
 

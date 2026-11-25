@@ -10,6 +10,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatCardModule } from '@angular/material/card';
 import { MatMenuModule } from '@angular/material/menu';
+import { SecurityBannerComponent, BannerStat } from '../../../shared/components/security-banner/security-banner.component';
 import { WorkspaceService } from '../../../core/services/workspace.service';
 
 interface BlockedIP {
@@ -45,39 +46,23 @@ interface ActiveSession {
     MatChipsModule,
     MatCardModule,
     MatMenuModule,
+    SecurityBannerComponent,
   ],
   template: `
-    <div class="security-management">
-      <!-- Header Banner -->
-      <div class="banner">
-        <div class="banner-icon">
-          <mat-icon>security</mat-icon>
-        </div>
-        <div class="banner-content">
-          <div class="banner-label">SECURITY & AUDIT</div>
-          <h1>Security Management</h1>
-          <p>Manage system security settings and monitor security-related activities</p>
-          
-          <div class="banner-stats">
-            <div class="stat-item">
-              <mat-icon>shield</mat-icon>
-              <span>Security Status</span>
-            </div>
-            <div class="stat-item">
-              <mat-icon>verified_user</mat-icon>
-              <span>System Protected</span>
-            </div>
-            <div class="stat-item">
-              <mat-icon>admin_panel_settings</mat-icon>
-              <span>Enhanced Security</span>
-            </div>
-          </div>
-        </div>
-        <button mat-raised-button color="primary" class="refresh-btn" (click)="refresh()">
-          <mat-icon>refresh</mat-icon>
-          Refresh
-        </button>
+    <div class="page-wrapper">
+      <!-- Reusable Security Banner -->
+      <div class="banner-container">
+        <app-security-banner
+          icon="security"
+          title="Security Management"
+          description="Manage system security settings and monitor security-related activities"
+          [stats]="bannerStats"
+          [onRefresh]="refresh"
+        ></app-security-banner>
       </div>
+
+      <!-- Scrollable Content Container -->
+      <div class="content-container">
 
       <!-- Alert Message -->
       <div class="alert-message">
@@ -203,96 +188,42 @@ interface ActiveSession {
           </table>
         }
       </div>
+
+      </div>
     </div>
   `,
   styles: [`
     ::ng-deep .content {
       max-width: none !important;
       margin: 0 !important;
+      padding: 0 !important;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
     }
 
-    .security-management {
-      padding: 0.5cm;
+    .page-wrapper {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .banner-container {
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      z-index: 999;
+    }
+
+    .content-container {
+      flex: 1;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 1.5rem;
-    }
-
-    /* Banner Styles */
-    .banner {
-      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-      border-radius: 12px;
-      padding: 2rem;
-      color: white;
-      display: flex;
-      align-items: flex-start;
-      gap: 1.5rem;
-      position: relative;
-    }
-
-    .banner-icon {
-      background: rgba(255, 255, 255, 0.2);
-      padding: 1rem;
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .banner-icon mat-icon {
-      font-size: 48px;
-      width: 48px;
-      height: 48px;
-    }
-
-    .banner-content {
-      flex: 1;
-    }
-
-    .banner-label {
-      font-size: 0.75rem;
-      font-weight: 600;
-      letter-spacing: 1px;
-      opacity: 0.9;
-      margin-bottom: 0.5rem;
-    }
-
-    .banner h1 {
-      margin: 0 0 0.5rem 0;
-      font-size: 2rem;
-      font-weight: 700;
-    }
-
-    .banner p {
-      margin: 0;
-      opacity: 0.9;
-      font-size: 0.95rem;
-    }
-
-    .banner-stats {
-      display: flex;
-      gap: 2rem;
-      margin-top: 1.5rem;
-    }
-
-    .stat-item {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-size: 0.9rem;
-      opacity: 0.95;
-    }
-
-    .stat-item mat-icon {
-      font-size: 20px;
-      width: 20px;
-      height: 20px;
-    }
-
-    .refresh-btn {
-      position: absolute;
-      top: 2rem;
-      right: 2rem;
+      padding: 0.5cm;
     }
 
     /* Alert Message */
@@ -443,6 +374,12 @@ export class SecurityManagementComponent implements OnInit {
   showActiveSessions = false;
   showAccountRestrictions = false;
   searchTerm = '';
+
+  bannerStats: BannerStat[] = [
+    { icon: 'shield', label: 'Security Status' },
+    { icon: 'verified_user', label: 'System Protected' },
+    { icon: 'admin_panel_settings', label: 'Enhanced Security' },
+  ];
 
   blockedIPs: BlockedIP[] = [];
   blockColumns = ['type', 'reason', 'attempts', 'blocked', 'actions'];

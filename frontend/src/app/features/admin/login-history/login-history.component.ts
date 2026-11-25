@@ -10,7 +10,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { HttpClient } from '@angular/common/http';
-import { WorkspaceService } from '../../../core/services/workspace.service';
+import { SecurityBannerComponent, BannerStat } from '../../../shared/components/security-banner/security-banner.component';
 
 interface LoginHistory {
   id: string;
@@ -39,39 +39,23 @@ interface LoginHistory {
     MatTableModule,
     MatChipsModule,
     MatPaginatorModule,
+    SecurityBannerComponent,
   ],
   template: `
-    <div class="login-history">
-      <!-- Header Banner -->
-      <div class="banner">
-        <div class="banner-icon">
-          <mat-icon>history</mat-icon>
-        </div>
-        <div class="banner-content">
-          <div class="banner-label">SECURITY & AUDIT</div>
-          <h1>Login History</h1>
-          <p>Detailed view of all authentication activities</p>
-          
-          <div class="banner-stats">
-            <div class="stat-item">
-              <mat-icon>login</mat-icon>
-              <span>{{ stats.totalLogins }} TOTAL LOGINS</span>
-            </div>
-            <div class="stat-item">
-              <mat-icon>check_circle</mat-icon>
-              <span>{{ stats.successfulLogins }} SUCCESSFUL</span>
-            </div>
-            <div class="stat-item">
-              <mat-icon>cancel</mat-icon>
-              <span>{{ stats.failedAttempts }} FAILED ATTEMPTS</span>
-            </div>
-          </div>
-        </div>
-        <button mat-raised-button color="primary" class="refresh-btn" (click)="refresh()">
-          <mat-icon>refresh</mat-icon>
-          Refresh
-        </button>
+    <div class="page-wrapper">
+      <!-- Fixed Banner Container -->
+      <div class="banner-container">
+        <app-security-banner
+          icon="history"
+          title="Login History"
+          description="Detailed view of all authentication activities"
+          [stats]="bannerStats"
+          [onRefresh]="refresh"
+        ></app-security-banner>
       </div>
+
+      <!-- Scrollable Content Container -->
+      <div class="content-container">
 
       <!-- Filters -->
       <div class="filters-card">
@@ -264,84 +248,42 @@ interface LoginHistory {
           </div>
         }
       </div>
+
+      </div>
     </div>
   `,
   styles: [`
     ::ng-deep .content {
       max-width: none !important;
       margin: 0 !important;
+      padding: 0 !important;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
     }
 
-    .login-history {
-      padding: 0.5cm;
+    .page-wrapper {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .banner-container {
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      z-index: 999;
+    }
+
+    .content-container {
+      flex: 1;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 1.5rem;
-    }
-
-    /* Banner */
-    .banner {
-      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-      border-radius: 12px;
-      padding: 2rem;
-      color: white;
-      display: flex;
-      align-items: flex-start;
-      gap: 1.5rem;
-      position: relative;
-    }
-
-    .banner-icon {
-      background: rgba(255, 255, 255, 0.2);
-      padding: 1rem;
-      border-radius: 12px;
-    }
-
-    .banner-icon mat-icon {
-      font-size: 48px;
-      width: 48px;
-      height: 48px;
-    }
-
-    .banner-content {
-      flex: 1;
-    }
-
-    .banner-label {
-      font-size: 0.75rem;
-      font-weight: 600;
-      letter-spacing: 1px;
-      opacity: 0.9;
-    }
-
-    .banner h1 {
-      margin: 0.5rem 0;
-      font-size: 2rem;
-      font-weight: 700;
-    }
-
-    .banner p {
-      margin: 0;
-      opacity: 0.9;
-    }
-
-    .banner-stats {
-      display: flex;
-      gap: 2rem;
-      margin-top: 1.5rem;
-    }
-
-    .stat-item {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-size: 0.85rem;
-    }
-
-    .refresh-btn {
-      position: absolute;
-      top: 2rem;
-      right: 2rem;
+      padding: 0.5cm;
     }
 
     /* Filters */
@@ -552,7 +494,12 @@ interface LoginHistory {
 })
 export class LoginHistoryComponent implements OnInit {
   private readonly http = inject(HttpClient);
-  private readonly workspace = inject(WorkspaceService);
+
+  bannerStats: BannerStat[] = [
+    { icon: 'login', label: 'Total Logins' },
+    { icon: 'check_circle', label: 'Successful' },
+    { icon: 'cancel', label: 'Failed Attempts' },
+  ];
 
   filters = {
     email: '',
