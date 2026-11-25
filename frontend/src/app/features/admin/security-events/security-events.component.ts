@@ -9,6 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatMenuModule } from '@angular/material/menu';
 import { WorkspaceService } from '../../../core/services/workspace.service';
 
 interface SecurityEvent {
@@ -36,6 +37,7 @@ interface SecurityEvent {
     MatTableModule,
     MatChipsModule,
     MatPaginatorModule,
+    MatMenuModule,
   ],
   template: `
     <div class="security-events">
