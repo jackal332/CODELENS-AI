@@ -385,6 +385,30 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'admin/security-management',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/admin/security-management/security-management.component').then(
+            (m) => m.SecurityManagementComponent
+          ),
+      },
+      {
+        path: 'admin/security-events',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/admin/security-events/security-events.component').then(
+            (m) => m.SecurityEventsComponent
+          ),
+      },
+      {
+        path: 'admin/login-history',
+        canActivate: [roleGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/admin/login-history/login-history.component').then(
+            (m) => m.LoginHistoryComponent
+          ),
+      },
+      {
         path: 'admin/system-health',
         canActivate: [roleGuard('ADMIN')],
         loadComponent: () =>

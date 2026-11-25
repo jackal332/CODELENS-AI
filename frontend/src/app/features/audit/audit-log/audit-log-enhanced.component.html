@@ -1,0 +1,240 @@
+<div class="audit-log-enhanced">
+  <!-- Header Banner -->
+  <div class="banner">
+    <div class="banner-icon">
+      <mat-icon>security</mat-icon>
+    </div>
+    <div class="banner-content">
+      <div class="banner-label">SECURITY & AUDIT</div>
+      <h1>Audit Logs</h1>
+      <p>Detailed audit trails of all user and system activities</p>
+      
+      <div class="banner-stats">
+        <div class="stat-item">
+          <mat-icon>description</mat-icon>
+          <span>{{ stats.trackActivity }} TRACK ACTIVITY</span>
+        </div>
+        <div class="stat-item">
+          <mat-icon>verified_user</mat-icon>
+          <span>{{ stats.securityEvents }} SECURITY EVENTS</span>
+        </div>
+        <div class="stat-item">
+          <mat-icon>change_circle</mat-icon>
+          <span>{{ stats.systemChanges }} SYSTEM CHANGES</span>
+        </div>
+      </div>
+    </div>
+    <button mat-raised-button color="primary" class="refresh-btn" (click)="refresh()">
+      <mat-icon>refresh</mat-icon>
+      Refresh
+    </button>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-card">
+    <div class="filters-row">
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>User email</mat-label>
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput [formControl]="filters.controls.search" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>Module</mat-label>
+        <mat-select [formControl]="filters.controls.module">
+          <mat-option value="all">All Modules</mat-option>
+          <mat-option value="user">User</mat-option>
+          <mat-option value="repository">Repository</mat-option>
+          <mat-option value="team">Team</mat-option>
+          <mat-option value="audit">Audit</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>Action</mat-label>
+        <mat-select [formControl]="filters.controls.action">
+          <mat-option value="all">All Actions</mat-option>
+          <mat-option value="login">Login Success</mat-option>
+          <mat-option value="create">Create</mat-option>
+          <mat-option value="update">Update</mat-option>
+          <mat-option value="delete">Delete</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>Status</mat-label>
+        <mat-select [formControl]="filters.controls.status">
+          <mat-option value="all">All Statuses</mat-option>
+          <mat-option value="success">Success</mat-option>
+          <mat-option value="failed">Failed</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="date-field">
+        <mat-label>Date</mat-label>
+        <input matInput type="date" [formControl]="filters.controls.dateFrom" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="date-field">
+        <mat-label>Date</mat-label>
+        <input matInput type="date" [formControl]="filters.controls.dateTo" />
+      </mat-form-field>
+
+      <button mat-stroked-button (click)="applyFilters()">
+        <mat-icon>filter_list</mat-icon>
+        Apply Filters
+      </button>
+    </div>
+
+    <button mat-button class="reset-btn" (click)="clearFilters()">
+      <mat-icon>close</mat-icon>
+      Clear
+    </button>
+  </div>
+
+  <!-- Action Bar -->
+  <div class="action-bar">
+    <div class="action-left">
+      <button mat-stroked-button>
+        <mat-icon>download</mat-icon>
+        Action logs
+      </button>
+      <span class="divider"></span>
+      <button mat-stroked-button>
+        <mat-icon>download</mat-icon>
+        Selected logs
+      </button>
+    </div>
+  </div>
+
+  <!-- Audit Table -->
+  <div class="table-card">
+    @if (loading) {
+      <app-skeleton-loader />
+    } @else if (!rows.length) {
+      <app-empty-state title="No audit events" message="Configuration and membership changes will appear here." />
+    } @else {
+      <table mat-table [dataSource]="rows" class="audit-table">
+        <ng-container matColumnDef="auditId">
+          <th mat-header-cell *matHeaderCellDef>AUDIT SESSION</th>
+          <td mat-cell *matCellDef="let row">
+            <code class="audit-id">{{ row.id?.substring(0, 12) || 'N/A' }}</code>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="createdAt">
+          <th mat-header-cell *matHeaderCellDef>DATE/TIME</th>
+          <td mat-cell *matCellDef="let row">{{ row.createdAt | date:'MMM dd, hh:mm a' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="user">
+          <th mat-header-cell *matHeaderCellDef>USER</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="user-cell">
+              <mat-icon class="user-icon">account_circle</mat-icon>
+              <span>{{ row.actorId || 'System' }}</span>
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="action">
+          <th mat-header-cell *matHeaderCellDef>ACTION</th>
+          <td mat-cell *matCellDef="let row">
+            <code class="action-code">{{ row.action }}</code>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="module">
+          <th mat-header-cell *matHeaderCellDef>MODULE</th>
+          <td mat-cell *matCellDef="let row">
+            <mat-chip class="module-chip">{{ row.entityType || 'System' }}</mat-chip>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="resource">
+          <th mat-header-cell *matHeaderCellDef>RESOURCE/REFERENCE</th>
+          <td mat-cell *matCellDef="let row">{{ row.entityId || '—' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="description">
+          <th mat-header-cell *matHeaderCellDef>DESCRIPTION</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="description-cell">
+              {{ getDescription(row) }}
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="ipAddress">
+          <th mat-header-cell *matHeaderCellDef>IP ADDRESS</th>
+          <td mat-cell *matCellDef="let row">
+            <code class="ip-address">{{ row.details?.ip || '—' }}</code>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="correlationId">
+          <th mat-header-cell *matHeaderCellDef>CORRELATION ID</th>
+          <td mat-cell *matCellDef="let row">
+            <code class="correlation-id">{{ row.id?.substring(0, 8) || '—' }}</code>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>STATUS</th>
+          <td mat-cell *matCellDef="let row">
+            <mat-chip class="status-chip status-success">Success</mat-chip>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>ACTIONS</th>
+          <td mat-cell *matCellDef="let row">
+            <button mat-icon-button [matMenuTriggerFor]="menu">
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #menu="matMenu">
+              <button mat-menu-item (click)="toggle(row)">
+                <mat-icon>visibility</mat-icon>
+                View Details
+              </button>
+              <button mat-menu-item>
+                <mat-icon>download</mat-icon>
+                Export
+              </button>
+            </mat-menu>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns;"></tr>
+      </table>
+
+      <div class="pagination">
+        <span>Showing 1 to {{ rows.length }} of {{ total }} entries</span>
+        <div class="pagination-controls">
+          <button mat-raised-button color="primary">1</button>
+          <button mat-button>2</button>
+          <button mat-button>3</button>
+          <button mat-button>4</button>
+          <button mat-button>5</button>
+          <button mat-button><mat-icon>chevron_right</mat-icon></button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Details Panel -->
+  @if (expanded) {
+    <div class="details-panel">
+      <div class="details-header">
+        <h2>Audit Event Details</h2>
+        <button mat-icon-button (click)="expanded = null">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <div class="details-content">
+        <pre>{{ expanded.details | json }}</pre>
+      </div>
+    </div>
+  }
+</div>
