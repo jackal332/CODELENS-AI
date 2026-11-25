@@ -168,7 +168,7 @@ public class AuditController {
         view.put("action", log.getAction());
         view.put("entityType", log.getEntityType());
         view.put("entityId", log.getEntityId());
-        view.put("changes", log.getChanges());
+        view.put("details", log.getDetails());
         view.put("createdAt", log.getCreatedAt());
         return view;
     }

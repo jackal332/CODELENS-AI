@@ -9,6 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatPaginatorModule } from '@angular/material/paginator';
+import { HttpClient } from '@angular/common/http';
 import { WorkspaceService } from '../../../core/services/workspace.service';
 
 interface LoginHistory {
@@ -177,7 +178,12 @@ interface LoginHistory {
 
       <!-- Login History Table -->
       <div class="table-card">
-        <table mat-table [dataSource]="filteredLogins" class="login-table">
+        @if (loading) {
+          <p class="loading">Loading login history...</p>
+        } @else if (filteredLogins.length === 0) {
+          <p class="no-data">No login attempts found.</p>
+        } @else {
+          <table mat-table [dataSource]="filteredLogins" class="login-table">
           <ng-container matColumnDef="number">
             <th mat-header-cell *matHeaderCellDef>#</th>
             <td mat-cell *matCellDef="let element; let i = index">{{ i + 1 }}</td>
@@ -245,17 +251,18 @@ interface LoginHistory {
               [class.failed-row]="row.status === 'Failed'"></tr>
         </table>
 
-        <div class="pagination">
-          <span>Showing 1 to 10 of {{ filteredLogins.length }} entries</span>
-          <div class="pagination-controls">
-            <button mat-raised-button color="primary">1</button>
-            <button mat-button>2</button>
-            <button mat-button>3</button>
-            <button mat-button>4</button>
-            <button mat-button>5</button>
-            <button mat-button><mat-icon>chevron_right</mat-icon></button>
+          <div class="pagination">
+            <span>Showing 1 to 10 of {{ filteredLogins.length }} entries</span>
+            <div class="pagination-controls">
+              <button mat-raised-button color="primary">1</button>
+              <button mat-button>2</button>
+              <button mat-button>3</button>
+              <button mat-button>4</button>
+              <button mat-button>5</button>
+              <button mat-button><mat-icon>chevron_right</mat-icon></button>
+            </div>
           </div>
-        </div>
+        }
       </div>
     </div>
   `,
@@ -527,9 +534,24 @@ interface LoginHistory {
       gap: 0.5rem;
       align-items: center;
     }
+
+    .loading {
+      text-align: center;
+      padding: 2rem;
+      color: #6b7280;
+      font-size: 0.875rem;
+    }
+
+    .no-data {
+      text-align: center;
+      padding: 2rem;
+      color: #9ca3af;
+      font-size: 0.875rem;
+    }
   `],
 })
 export class LoginHistoryComponent implements OnInit {
+  private readonly http = inject(HttpClient);
   private readonly workspace = inject(WorkspaceService);
 
   filters = {
@@ -542,14 +564,15 @@ export class LoginHistoryComponent implements OnInit {
   };
 
   stats = {
-    totalLogins: 26,
-    successfulLogins: 11,
+    totalLogins: 0,
+    successfulLogins: 0,
     failedAttempts: 0,
     uniqueDevices: 0,
   };
 
   logins: LoginHistory[] = [];
   filteredLogins: LoginHistory[] = [];
+  loading = true;
 
   displayedColumns = ['number', 'time', 'user', 'status', 'ipAddress', 'device', 'duration', 'reason'];
 
@@ -558,19 +581,29 @@ export class LoginHistoryComponent implements OnInit {
   }
 
   loadLoginHistory(): void {
-    // Mock data
-    this.logins = Array.from({ length: 26 }, (_, i) => ({
-      id: `login_${i}`,
-      time: `Nov 25, 2026, 08:21:52 AM`,
-      user: 'admin@familymanagement.com',
-      status: 'Successful',
-      ipAddress: '192.168.168.153',
-      device: 'Chrome',
-      sessionDuration: i % 3 === 0 ? '2 hours' : '—',
-      logoutTime: i % 3 === 0 ? 'Nov 25, 2026, 10:21:52 AM' : '',
-      failedReason: i % 5 === 0 ? 'Invalid password' : '',
-    }));
-    this.filteredLogins = [...this.logins];
+    this.loading = true;
+    this.http.get<any[]>('/api/login-attempts').subscribe({
+      next: (attempts) => {
+        this.logins = attempts.map((attempt, index) => ({
+          id: attempt.id || `login_${index}`,
+          time: attempt.createdAt ? new Date(attempt.createdAt).toLocaleString() : '',
+          user: attempt.email || '',
+          status: attempt.success ? 'Successful' : 'Failed',
+          ipAddress: attempt.ipAddress || '',
+          device: 'Chrome', // Default, could be enhanced with user agent parsing
+          sessionDuration: attempt.success ? '—' : '—',
+          logoutTime: '',
+          failedReason: attempt.success ? '' : 'Invalid credentials',
+        }));
+        this.applyFilters();
+        this.updateStats();
+        this.loading = false;
+      },
+      error: (err) => {
+        console.error('Error loading login attempts:', err);
+        this.loading = false;
+      },
+    });
   }
 
   applyFilters(): void {
@@ -583,6 +616,14 @@ export class LoginHistoryComponent implements OnInit {
 
       return matchesEmail && matchesStatus;
     });
+    this.updateStats();
+  }
+
+  updateStats(): void {
+    this.stats.totalLogins = this.filteredLogins.length;
+    this.stats.successfulLogins = this.filteredLogins.filter(l => l.status === 'Successful').length;
+    this.stats.failedAttempts = this.filteredLogins.filter(l => l.status === 'Failed').length;
+    this.stats.uniqueDevices = new Set(this.filteredLogins.map(l => l.device)).size;
   }
 
   clearFilters(): void {

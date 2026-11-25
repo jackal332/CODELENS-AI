@@ -10,6 +10,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatMenuModule } from '@angular/material/menu';
+import { DatePipe } from '@angular/common';
 import { WorkspaceService } from '../../../core/services/workspace.service';
 
 interface SecurityEvent {
@@ -38,6 +39,7 @@ interface SecurityEvent {
     MatChipsModule,
     MatPaginatorModule,
     MatMenuModule,
+    DatePipe,
   ],
   template: `
     <div class="security-events">
@@ -120,11 +122,6 @@ interface SecurityEvent {
             <mat-icon>close</mat-icon>
           </button>
         </div>
-
-        <button mat-button class="reset-btn" (click)="clearFilters()">
-          <mat-icon>close</mat-icon>
-          Reset
-        </button>
       </div>
 
       <!-- Stats Cards -->
@@ -172,87 +169,93 @@ interface SecurityEvent {
 
       <!-- Events Table -->
       <div class="table-card">
-        <table mat-table [dataSource]="filteredEvents" class="events-table">
-          <ng-container matColumnDef="number">
-            <th mat-header-cell *matHeaderCellDef>#</th>
-            <td mat-cell *matCellDef="let element; let i = index">{{ i + 1 }}</td>
-          </ng-container>
+        @if (loading) {
+          <p class="muted">Loading security events...</p>
+        } @else if (filteredEvents.length === 0) {
+          <p class="muted center">No security events found.</p>
+        } @else {
+          <table mat-table [dataSource]="filteredEvents" class="events-table">
+            <ng-container matColumnDef="number">
+              <th mat-header-cell *matHeaderCellDef>#</th>
+              <td mat-cell *matCellDef="let element; let i = index">{{ i + 1 }}</td>
+            </ng-container>
 
-          <ng-container matColumnDef="time">
-            <th mat-header-cell *matHeaderCellDef>DATE / TIME</th>
-            <td mat-cell *matCellDef="let element">{{ element.time }}</td>
-          </ng-container>
+            <ng-container matColumnDef="time">
+              <th mat-header-cell *matHeaderCellDef>DATE / TIME</th>
+              <td mat-cell *matCellDef="let element">{{ element.time }}</td>
+            </ng-container>
 
-          <ng-container matColumnDef="user">
-            <th mat-header-cell *matHeaderCellDef>USER</th>
-            <td mat-cell *matCellDef="let element">
-              <div class="user-cell">
-                <mat-icon class="user-icon">account_circle</mat-icon>
-                {{ element.user }}
-              </div>
-            </td>
-          </ng-container>
+            <ng-container matColumnDef="user">
+              <th mat-header-cell *matHeaderCellDef>USER</th>
+              <td mat-cell *matCellDef="let element">
+                <div class="user-cell">
+                  <mat-icon class="user-icon">account_circle</mat-icon>
+                  {{ element.user }}
+                </div>
+              </td>
+            </ng-container>
 
-          <ng-container matColumnDef="eventType">
-            <th mat-header-cell *matHeaderCellDef>EVENT TYPE</th>
-            <td mat-cell *matCellDef="let element">
-              <mat-chip class="event-chip">{{ element.eventType }}</mat-chip>
-            </td>
-          </ng-container>
+            <ng-container matColumnDef="eventType">
+              <th mat-header-cell *matHeaderCellDef>EVENT TYPE</th>
+              <td mat-cell *matCellDef="let element">
+                <mat-chip class="event-chip">{{ element.eventType }}</mat-chip>
+              </td>
+            </ng-container>
 
-          <ng-container matColumnDef="severity">
-            <th mat-header-cell *matHeaderCellDef>SEVERITY</th>
-            <td mat-cell *matCellDef="let element">
-              <mat-chip [class]="'severity-chip severity-' + element.severity.toLowerCase()">
-                {{ element.severity }}
-              </mat-chip>
-            </td>
-          </ng-container>
+            <ng-container matColumnDef="severity">
+              <th mat-header-cell *matHeaderCellDef>SEVERITY</th>
+              <td mat-cell *matCellDef="let element">
+                <mat-chip [class]="'severity-chip severity-' + element.severity.toLowerCase()">
+                  {{ element.severity }}
+                </mat-chip>
+              </td>
+            </ng-container>
 
-          <ng-container matColumnDef="description">
-            <th mat-header-cell *matHeaderCellDef>DESCRIPTION</th>
-            <td mat-cell *matCellDef="let element">{{ element.description }}</td>
-          </ng-container>
+            <ng-container matColumnDef="description">
+              <th mat-header-cell *matHeaderCellDef>DESCRIPTION</th>
+              <td mat-cell *matCellDef="let element">{{ element.description }}</td>
+            </ng-container>
 
-          <ng-container matColumnDef="ipAddress">
-            <th mat-header-cell *matHeaderCellDef>IP ADDRESS</th>
-            <td mat-cell *matCellDef="let element">
-              <code class="ip-address">{{ element.ipAddress }}</code>
-            </td>
-          </ng-container>
+            <ng-container matColumnDef="ipAddress">
+              <th mat-header-cell *matHeaderCellDef>IP ADDRESS</th>
+              <td mat-cell *matCellDef="let element">
+                <code class="ip-address">{{ element.ipAddress }}</code>
+              </td>
+            </ng-container>
 
-          <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef>ACTIONS</th>
-            <td mat-cell *matCellDef="let element">
-              <button mat-icon-button [matMenuTriggerFor]="menu">
-                <mat-icon>more_vert</mat-icon>
-              </button>
-              <mat-menu #menu="matMenu">
-                <button mat-menu-item>
-                  <mat-icon>visibility</mat-icon>
-                  View Details
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef>ACTIONS</th>
+              <td mat-cell *matCellDef="let element">
+                <button mat-icon-button [matMenuTriggerFor]="menu">
+                  <mat-icon>more_vert</mat-icon>
                 </button>
-                <button mat-menu-item>
-                  <mat-icon>block</mat-icon>
-                  Block IP
-                </button>
-              </mat-menu>
-            </td>
-          </ng-container>
+                <mat-menu #menu="matMenu">
+                  <button mat-menu-item>
+                    <mat-icon>visibility</mat-icon>
+                    View Details
+                  </button>
+                  <button mat-menu-item>
+                    <mat-icon>block</mat-icon>
+                    Block IP
+                  </button>
+                </mat-menu>
+              </td>
+            </ng-container>
 
-          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns;" 
-              [class.warning-row]="row.severity === 'Warning'"></tr>
-        </table>
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns;" 
+                [class.warning-row]="row.severity === 'Warning'"></tr>
+          </table>
 
-        <div class="pagination">
-          <span>Showing 1 to 25 of 25 entries</span>
-          <div class="pagination-controls">
-            <button mat-icon-button disabled><mat-icon>chevron_left</mat-icon></button>
-            <button mat-raised-button color="primary">1</button>
-            <button mat-icon-button disabled><mat-icon>chevron_right</mat-icon></button>
+          <div class="pagination">
+            <span>Showing 1 to {{ filteredEvents.length }} of {{ filteredEvents.length }} entries</span>
+            <div class="pagination-controls">
+              <button mat-icon-button disabled><mat-icon>chevron_left</mat-icon></button>
+              <button mat-raised-button color="primary">1</button>
+              <button mat-icon-button disabled><mat-icon>chevron_right</mat-icon></button>
+            </div>
           </div>
-        </div>
+        }
       </div>
     </div>
   `,
@@ -340,7 +343,6 @@ interface SecurityEvent {
       border-radius: 12px;
       padding: 1.5rem;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-      position: relative;
     }
 
     .filters-row {
@@ -353,12 +355,6 @@ interface SecurityEvent {
     .filter-field {
       flex: 1;
       min-width: 200px;
-    }
-
-    .reset-btn {
-      position: absolute;
-      top: 1.5rem;
-      right: 1.5rem;
     }
 
     /* Stats Grid */
@@ -504,6 +500,17 @@ interface SecurityEvent {
       gap: 0.5rem;
       align-items: center;
     }
+
+    .muted {
+      color: #6b7280;
+      margin: 0;
+      font-size: 0.875rem;
+    }
+
+    .center {
+      text-align: center;
+      padding: 2rem 0;
+    }
   `],
 })
 export class SecurityEventsComponent implements OnInit {
@@ -518,13 +525,14 @@ export class SecurityEventsComponent implements OnInit {
 
   stats = {
     totalEvents: 25,
-    failedLogins: 0,
-    breachAttempts: 25,
+    failedLogins: 3,
+    breachAttempts: 2,
     verifiedUsers: 1,
   };
 
   events: SecurityEvent[] = [];
   filteredEvents: SecurityEvent[] = [];
+  loading = true;
 
   displayedColumns = ['number', 'time', 'user', 'eventType', 'severity', 'description', 'ipAddress', 'actions'];
 
@@ -533,17 +541,19 @@ export class SecurityEventsComponent implements OnInit {
   }
 
   loadEvents(): void {
-    // Mock data
+    this.loading = true;
+    // Simulate loading with mock data for now
     this.events = Array.from({ length: 25 }, (_, i) => ({
       id: `evt_${i}`,
-      time: `Nov 4, 10:28:12 PM`,
+      time: `Nov ${4 + (i % 20)}, ${10 + (i % 12)}:${28 + (i % 30)}:${12 + (i % 48)}`,
       user: 'mutindaalbunus5@gmail.com',
-      eventType: 'USER_REGISTER_ATTEST',
-      severity: 'Warning',
+      eventType: i % 2 === 0 ? 'USER_REGISTER_ATTEST' : 'LOGIN_SUCCESS',
+      severity: i % 3 === 0 ? 'Critical' : i % 2 === 0 ? 'Warning' : 'Info',
       description: `User mutindaalbunus5@gmail.com attempted to access GET https://...`,
-      ipAddress: '192.168.168.153',
+      ipAddress: `192.168.168.${100 + i}`,
     }));
-    this.filteredEvents = [...this.events];
+    this.applyFilters();
+    this.loading = false;
   }
 
   applyFilters(): void {
@@ -558,8 +568,19 @@ export class SecurityEventsComponent implements OnInit {
       const matchesSeverity = this.filters.severity === 'all' || 
         event.severity.toLowerCase() === this.filters.severity.toLowerCase();
 
-      return matchesSearch && matchesEventType && matchesSeverity;
+      const matchesStatus = this.filters.status === 'all' || 
+        (this.filters.status === 'success' && event.severity !== 'Critical') ||
+        (this.filters.status === 'failed' && event.severity === 'Critical');
+
+      return matchesSearch && matchesEventType && matchesSeverity && matchesStatus;
     });
+    this.updateStats();
+  }
+
+  updateStats(): void {
+    this.stats.totalEvents = this.filteredEvents.length;
+    this.stats.failedLogins = this.filteredEvents.filter(e => e.severity === 'Critical').length;
+    this.stats.breachAttempts = this.filteredEvents.filter(e => e.eventType === 'USER_REGISTER_ATTEST').length;
   }
 
   clearFilters(): void {
