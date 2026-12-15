@@ -1,18 +1,28 @@
-<section>
-  <header class="head">
-    <div>
-      <h1 i18n>Repositories</h1>
-      <p i18n>Webhook health, AI review, and last scored run for every connected repository.</p>
-    </div>
-    @if (auth.hasRole('ADMIN', 'TEAM_LEAD')) {
-      <a mat-flat-button color="primary" routerLink="/repositories/connect" class="cta" i18n>
-        <mat-icon>link</mat-icon>
-        Connect repository
-      </a>
-    }
-  </header>
+<div class="page-wrapper">
+  <!-- Banner -->
+  <div class="banner-container">
+    <app-security-banner
+      icon="storage"
+      title="Repositories"
+      description="Webhook health, AI review, and last scored run for every connected repository."
+      [stats]="bannerStats"
+      [onRefresh]="refresh"
+    ></app-security-banner>
+  </div>
 
-  <div class="filters"></div>
+  <!-- Content -->
+  <div class="content-container">
+    <section>
+      <div class="actions-bar">
+        @if (auth.hasRole('ADMIN', 'TEAM_LEAD')) {
+          <a mat-flat-button color="primary" routerLink="/repositories/connect" class="cta" i18n>
+            <mat-icon>link</mat-icon>
+            Connect repository
+          </a>
+        }
+      </div>
+
+      <div class="filters"></div>
 
   @if (loading) {
     <app-skeleton-loader />
@@ -128,4 +138,6 @@
       <tr mat-row *matRowDef="let row; columns: columns"></tr>
     </table>
   }
-</section>
+    </section>
+  </div>
+</div>

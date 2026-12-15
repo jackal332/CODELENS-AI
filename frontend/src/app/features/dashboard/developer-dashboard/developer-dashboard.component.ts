@@ -9,6 +9,7 @@ import { AnalyticsService } from '../../../core/services/analytics.service';
 import { RepositoryService } from '../../../core/services/repository.service';
 import { ReviewService } from '../../../core/services/review.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { SecurityBannerComponent, BannerStat } from '../../../shared/components/security-banner/security-banner.component';
 import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { GateBadgeComponent } from '../../../shared/components/gate-badge/gate-badge.component';
@@ -23,6 +24,7 @@ import { catchError, map, switchMap } from 'rxjs/operators';
   imports: [
     RouterLink, MatButtonModule, MatIconModule, MatTableModule, BaseChartDirective,
     StatCardComponent, SkeletonLoaderComponent, GateBadgeComponent, EmptyStateComponent,
+    SecurityBannerComponent,
   ],
   templateUrl: './developer-dashboard.component.html',
   styleUrl: './developer-dashboard.component.scss',
@@ -43,6 +45,12 @@ export class DeveloperDashboardComponent implements OnInit {
   trendChart: ChartConfiguration<'line'>['data'] = { labels: [], datasets: [] };
   chartOptions = { responsive: true, plugins: { legend: { display: false } } };
   columns = ['title', 'state', 'qualityScore', 'gateResult'];
+  
+  bannerStats: BannerStat[] = [
+    { icon: 'merge', label: 'Pull Requests' },
+    { icon: 'grade', label: 'Code Quality' },
+    { icon: 'trending_up', label: 'Improvement' }
+  ];
 
   ngOnInit(): void {
     const me = this.auth.profile()?.email?.split('@')[0] || '';
@@ -84,4 +92,8 @@ export class DeveloperDashboardComponent implements OnInit {
       this.history = mine.slice(0, 20);
     });
   }
+
+  refresh = (): void => {
+    this.ngOnInit();
+  };
 }

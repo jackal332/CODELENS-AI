@@ -8,6 +8,7 @@ import { BaseChartDirective } from 'ng2-charts';
 import { ChartConfiguration } from 'chart.js';
 import { AnalyticsService } from '../../../core/services/analytics.service';
 import { RepositoryService } from '../../../core/services/repository.service';
+import { SecurityBannerComponent, BannerStat } from '../../../shared/components/security-banner/security-banner.component';
 import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
@@ -23,6 +24,7 @@ import { catchError } from 'rxjs/operators';
     CommonModule,
     RouterLink, MatButtonModule, MatIconModule, MatTableModule, BaseChartDirective,
     StatCardComponent, SkeletonLoaderComponent, EmptyStateComponent, DatePipe, DecimalPipe, TitleCasePipe,
+    SecurityBannerComponent,
   ],
   templateUrl: './admin-dashboard.component.html',
   styleUrl: './admin-dashboard.component.scss',
@@ -60,6 +62,12 @@ export class AdminDashboardComponent implements OnInit {
     scales: { y: { min: 0, max: 100 } },
   };
 
+  bannerStats: BannerStat[] = [
+    { icon: 'monitoring', label: 'Organization Health' },
+    { icon: 'storage', label: 'Infrastructure' },
+    { icon: 'security', label: 'System Status' }
+  ];
+
   ngOnInit(): void {
     this.reload();
   }
@@ -86,6 +94,10 @@ export class AdminDashboardComponent implements OnInit {
     });
     this.loadTrend();
   }
+
+  refresh = (): void => {
+    this.reload();
+  };
 
   private loadTrend(): void {
     this.analytics.qualityTrend().pipe(catchError(() => of([]))).subscribe({

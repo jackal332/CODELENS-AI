@@ -14,13 +14,9 @@ import { NotificationItem } from '../../../core/models';
   imports: [DatePipe, MatButtonModule, MatIconModule, SkeletonLoaderComponent, EmptyStateComponent],
   template: `
     <section>
-      <header class="head">
-        <div>
-          <h1 i18n>Notification center</h1>
-          <p class="muted">{{ notifications.unreadCount() }} unread · gates, reviews, and invites</p>
-        </div>
+      <div class="controls-bar">
         <button mat-stroked-button (click)="notifications.markAllRead()" i18n>Mark all as read</button>
-      </header>
+      </div>
       @if (loading) {
         <app-skeleton-loader />
       } @else if (!notifications.items().length) {
@@ -47,9 +43,8 @@ import { NotificationItem } from '../../../core/models';
   `,
   styles: [
     `
-      .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
-      h1 { font-family: var(--cl-display); margin: 0; }
-      .muted { color: var(--cl-muted); margin: 0.35rem 0 0; }
+      section { padding: 1rem; }
+      .controls-bar { display: flex; gap: 0.6rem; flex-wrap: wrap; padding: 0.5rem 0; }
       .inbox { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 0.6rem; }
       .inbox li { background: #fff; border: 1px solid var(--cl-border); border-radius: 12px; }
       .inbox button { width: 100%; text-align: left; background: none; border: 0; padding: 1rem 1.1rem; cursor: pointer; }

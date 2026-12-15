@@ -31,4 +31,16 @@ export class TeamService {
       { email }
     );
   }
+
+  getMembers(teamId: string): Observable<Array<{ email: string; role: string; userId: string }>> {
+    return this.http.get<Array<{ email: string; role: string; userId: string }>>(
+      `${this.api}/api/teams/${teamId}/members`
+    );
+  }
+
+  removeMember(teamId: string, userId: string): Observable<void> {
+    return this.http.delete<void>(
+      `${this.api}/api/teams/${teamId}/members/${userId}`
+    );
+  }
 }

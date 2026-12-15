@@ -1,168 +1,126 @@
 <section class="dash">
-  <header class="head">
-    <div>
-      <h1 i18n>Team operations</h1>
-      <p i18n>Throughput, blocked PRs, and the issue mix your developers keep hitting.</p>
+  <div class="page-wrapper">
+    <!-- Banner -->
+    <div class="banner-container">
+      <app-security-banner
+        icon="dashboard"
+        title="Team Operations"
+        description="Throughput, blocked PRs, and the issue mix your developers keep hitting."
+        [stats]="bannerStats"
+        [onRefresh]="refresh"
+      ></app-security-banner>
     </div>
-    <div class="actions">
-      <a mat-stroked-button routerLink="/repositories/connect" i18n>
-        <mat-icon>add_circle</mat-icon>
-        Add repository
-      </a>
-      <a mat-flat-button color="primary" routerLink="/analytics" i18n>
-        <mat-icon>insights</mat-icon>
-        Full team report
-      </a>
-    </div>
-  </header>
 
-  @if (loading) {
-    <app-skeleton-loader [count]="4" />
-  } @else if (stats) {
-    <div class="stats">
-      <app-stat-card label="Reviews completed" [value]="stats.reviewsCompleted" icon="rate_review" />
-      <app-stat-card label="Avg quality score" [value]="stats.averageScore" icon="grade" />
-      <app-stat-card label="Open critical" [value]="stats.openCriticalFindings" icon="priority_high" />
-      <app-stat-card label="Flagged PRs" [value]="flagged.length" icon="flag" />
-    </div>
-  }
+    <!-- Content -->
+    <div class="content-container">
+      <section class="dash-content">
+        <header class="head">
+          <div>
+            <h1 i18n>Team operations</h1>
+            <p i18n>Throughput, blocked PRs, and the issue mix your developers keep hitting.</p>
+          </div>
+          <div class="actions">
+            <a mat-stroked-button routerLink="/repositories/connect" i18n>
+              <mat-icon>add_circle</mat-icon>
+              Add repository
+            </a>
+            <a mat-flat-button color="primary" routerLink="/analytics" i18n>
+              <mat-icon>insights</mat-icon>
+              Full team report
+            </a>
+          </div>
+        </header>
 
-  <!-- Team Repositories -->
-  <div class="panel">
-    <div class="panel-head">
-      <h2 i18n>Team repositories</h2>
-      <a mat-button routerLink="/repositories" i18n>View all</a>
-    </div>
-    @if (teamRepositories.length === 0) {
-      <app-empty-state title="No repositories" message="Add repositories to your team to get started." icon="folder_open" />
-    } @else {
-      <table mat-table [dataSource]="teamRepositories" class="full">
-        <ng-container matColumnDef="fullName">
-          <th mat-header-cell *matHeaderCellDef i18n>Repository</th>
-          <td mat-cell *matCellDef="let r"><a [routerLink]="['/repositories', r.id]"><strong>{{ r.fullName }}</strong></a></td>
-        </ng-container>
-        <ng-container matColumnDef="aiReviewEnabled">
-          <th mat-header-cell *matHeaderCellDef i18n>AI Review</th>
-          <td mat-cell *matCellDef="let r">{{ r.aiReviewEnabled ? 'Enabled' : 'Disabled' }}</td>
-        </ng-container>
-        <ng-container matColumnDef="staticAnalysisEnabled">
-          <th mat-header-cell *matHeaderCellDef i18n>Static Analysis</th>
-          <td mat-cell *matCellDef="let r">{{ r.staticAnalysisEnabled ? 'Enabled' : 'Disabled' }}</td>
-        </ng-container>
-        <ng-container matColumnDef="webhookStatus">
-          <th mat-header-cell *matHeaderCellDef i18n>Webhook</th>
-          <td mat-cell *matCellDef="let r"><span class="status" [attr.data-status]="r.webhookStatus">{{ r.webhookStatus | titlecase }}</span></td>
-        </ng-container>
-        <tr mat-header-row *matHeaderRowDef="repoColumns"></tr>
-        <tr mat-row *matRowDef="let row; columns: repoColumns"></tr>
-      </table>
-    }
-  </div>
+        @if (loading) {
+          <app-skeleton-loader [count]="4" />
+        } @else if (stats) {
+          <div class="stats">
+            <app-stat-card label="Reviews completed" [value]="stats.reviewsCompleted" icon="rate_review" />
+            <app-stat-card label="Avg quality score" [value]="stats.averageScore" icon="grade" />
+            <app-stat-card label="Open critical" [value]="stats.openCriticalFindings" icon="priority_high" />
+            <app-stat-card label="Flagged PRs" [value]="flagged.length" icon="flag" />
+          </div>
+        }
 
-  <!-- Team Members -->
-  <div class="panel">
-    <div class="panel-head">
-      <h2 i18n>Team members</h2>
-      <button mat-flat-button color="primary" (click)="inviteTeamMember()" i18n>
-        <mat-icon>person_add</mat-icon>
-        Invite member
-      </button>
-    </div>
-    @if (teamMembers.length === 0) {
-      <app-empty-state title="No team members" message="Your team members will appear here." icon="people" />
-    } @else {
-      <table mat-table [dataSource]="teamMembers" class="full">
-        <ng-container matColumnDef="email">
-          <th mat-header-cell *matHeaderCellDef i18n>Email</th>
-          <td mat-cell *matCellDef="let m"><strong>{{ m.email }}</strong></td>
-        </ng-container>
-        <ng-container matColumnDef="displayName">
-          <th mat-header-cell *matHeaderCellDef i18n>Name</th>
-          <td mat-cell *matCellDef="let m">{{ m.displayName }}</td>
-        </ng-container>
-        <ng-container matColumnDef="role">
-          <th mat-header-cell *matHeaderCellDef i18n>Role</th>
-          <td mat-cell *matCellDef="let m"><span class="badge" [attr.data-role]="m.role">{{ m.role }}</span></td>
-        </ng-container>
-        <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef i18n>Status</th>
-          <td mat-cell *matCellDef="let m"><span class="status" [attr.data-status]="m.status">{{ m.status }}</span></td>
-        </ng-container>
-        <ng-container matColumnDef="actions">
-          <th mat-header-cell *matHeaderCellDef i18n>Actions</th>
-          <td mat-cell *matCellDef="let m">
-            <button mat-icon-button [matMenuTriggerFor]="menu">
-              <mat-icon>more_vert</mat-icon>
-            </button>
-            <mat-menu #menu="matMenu">
-              <button mat-menu-item (click)="viewMember(m)">
-                <mat-icon>visibility</mat-icon>
-                <span i18n>View</span>
-              </button>
-              <button mat-menu-item (click)="deactivateMember(m)">
-                <mat-icon>block</mat-icon>
-                <span i18n>Deactivate</span>
-              </button>
-              <button mat-menu-item (click)="suspendMember(m)">
-                <mat-icon>pause_circle</mat-icon>
-                <span i18n>Suspend</span>
-              </button>
-              <mat-divider></mat-divider>
-              <button mat-menu-item (click)="deleteMember(m)" class="warn">
-                <mat-icon>delete</mat-icon>
-                <span i18n>Delete</span>
-              </button>
-            </mat-menu>
-          </td>
-        </ng-container>
-        <tr mat-header-row *matHeaderRowDef="teamColumns"></tr>
-        <tr mat-row *matRowDef="let row; columns: teamColumns"></tr>
-      </table>
-    }
-  </div>
+        <!-- Team Repositories -->
+        <div class="panel">
+          <div class="panel-head">
+            <h2 i18n>Team repositories</h2>
+            <a mat-button routerLink="/repositories" i18n>View all</a>
+          </div>
+          @if (teamRepositories.length === 0) {
+            <app-empty-state title="No repositories" message="Add repositories to your team to get started." icon="folder_open" />
+          } @else {
+            <table mat-table [dataSource]="teamRepositories" class="full">
+              <ng-container matColumnDef="fullName">
+                <th mat-header-cell *matHeaderCellDef i18n>Repository</th>
+                <td mat-cell *matCellDef="let r"><a [routerLink]="['/repositories', r.id]"><strong>{{ r.fullName }}</strong></a></td>
+              </ng-container>
+              <ng-container matColumnDef="aiReviewEnabled">
+                <th mat-header-cell *matHeaderCellDef i18n>AI Review</th>
+                <td mat-cell *matCellDef="let r">{{ r.aiReviewEnabled ? 'Enabled' : 'Disabled' }}</td>
+              </ng-container>
+              <ng-container matColumnDef="staticAnalysisEnabled">
+                <th mat-header-cell *matHeaderCellDef i18n>Static Analysis</th>
+                <td mat-cell *matCellDef="let r">{{ r.staticAnalysisEnabled ? 'Enabled' : 'Disabled' }}</td>
+              </ng-container>
+              <ng-container matColumnDef="webhookStatus">
+                <th mat-header-cell *matHeaderCellDef i18n>Webhook</th>
+                <td mat-cell *matCellDef="let r"><span class="status" [attr.data-status]="r.webhookStatus">{{ r.webhookStatus | titlecase }}</span></td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="repoColumns"></tr>
+              <tr mat-row *matRowDef="let row; columns: repoColumns"></tr>
+            </table>
+          }
+        </div>
 
-  <div class="grid-2">
-    <div class="panel">
-      <h2 i18n>PR throughput</h2>
-      <canvas baseChart [data]="throughputChart" [options]="chartOptions" type="bar"></canvas>
-    </div>
-    <div class="panel">
-      <h2 i18n>Recurring issue categories</h2>
-      @if (issueChart.labels?.length) {
-        <canvas baseChart [data]="issueChart" [options]="chartOptions" type="bar"></canvas>
-      } @else {
-        <app-empty-state title="No issue data" message="Findings will appear here once reviews complete." icon="bug_report" />
-      }
-    </div>
-  </div>
 
-  <div class="panel">
-    <h2 i18n>Flagged high-risk PRs</h2>
-    @if (!flagged.length) {
-      <app-empty-state title="No flagged PRs" message="High-risk pull requests awaiting attention will show here." icon="flag" />
-    } @else {
-      <table mat-table [dataSource]="flagged" class="full">
-        <ng-container matColumnDef="title">
-          <th mat-header-cell *matHeaderCellDef i18n>PR</th>
-          <td mat-cell *matCellDef="let p">
-            <a [routerLink]="['/pull-requests', p.id]">#{{ p.number }} {{ p.title }}</a>
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="authorLogin">
-          <th mat-header-cell *matHeaderCellDef i18n>Author</th>
-          <td mat-cell *matCellDef="let p">{{ p.authorLogin }}</td>
-        </ng-container>
-        <ng-container matColumnDef="qualityScore">
-          <th mat-header-cell *matHeaderCellDef i18n>Score</th>
-          <td mat-cell *matCellDef="let p">{{ p.qualityScore ?? '—' }}</td>
-        </ng-container>
-        <ng-container matColumnDef="gateResult">
-          <th mat-header-cell *matHeaderCellDef i18n>Gate</th>
-          <td mat-cell *matCellDef="let p"><app-gate-badge [gate]="p.gateResult" /></td>
-        </ng-container>
-        <tr mat-header-row *matHeaderRowDef="columns"></tr>
-        <tr mat-row *matRowDef="let row; columns: columns"></tr>
-      </table>
-    }
+
+        <div class="grid-2">
+          <div class="panel">
+            <h2 i18n>PR throughput</h2>
+            <canvas baseChart [data]="throughputChart" [options]="chartOptions" type="bar"></canvas>
+          </div>
+          <div class="panel">
+            <h2 i18n>Recurring issue categories</h2>
+            @if (issueChart.labels?.length) {
+              <canvas baseChart [data]="issueChart" [options]="chartOptions" type="bar"></canvas>
+            } @else {
+              <app-empty-state title="No issue data" message="Findings will appear here once reviews complete." icon="bug_report" />
+            }
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 i18n>Flagged high-risk PRs</h2>
+          @if (!flagged.length) {
+            <app-empty-state title="No flagged PRs" message="High-risk pull requests awaiting attention will show here." icon="flag" />
+          } @else {
+            <table mat-table [dataSource]="flagged" class="full">
+              <ng-container matColumnDef="title">
+                <th mat-header-cell *matHeaderCellDef i18n>PR</th>
+                <td mat-cell *matCellDef="let p">
+                  <a [routerLink]="['/pull-requests', p.id]">#{{ p.number }} {{ p.title }}</a>
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="authorLogin">
+                <th mat-header-cell *matHeaderCellDef i18n>Author</th>
+                <td mat-cell *matCellDef="let p">{{ p.authorLogin }}</td>
+              </ng-container>
+              <ng-container matColumnDef="qualityScore">
+                <th mat-header-cell *matHeaderCellDef i18n>Score</th>
+                <td mat-cell *matCellDef="let p">{{ p.qualityScore ?? '—' }}</td>
+              </ng-container>
+              <ng-container matColumnDef="gateResult">
+                <th mat-header-cell *matHeaderCellDef i18n>Gate</th>
+                <td mat-cell *matCellDef="let p"><app-gate-badge [gate]="p.gateResult" /></td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="columns"></tr>
+              <tr mat-row *matRowDef="let row; columns: columns"></tr>
+            </table>
+          }
+        </div>
+      </section>
+    </div>
   </div>
 </section>

@@ -1,60 +1,78 @@
 services:
-  mysql:
-    image: mysql:8.0
+  postgres:
+    image: postgres:16-alpine
     environment:
-      MYSQL_DATABASE: code_review
-      MYSQL_USER: code_review
-      MYSQL_PASSWORD: code_review
-      MYSQL_ROOT_PASSWORD: 66alb45nu@s
+      POSTGRES_DB: code_review
+      POSTGRES_USER: code_review
+      POSTGRES_PASSWORD: code_review
     ports:
-      - "3306:3306"
+      - "5432:5432"
     volumes:
-      - mysqldata:/var/lib/mysql
+      - postgresdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD-SHELL", "pg_isready -U code_review -d code_review"]
       interval: 5s
       timeout: 5s
       retries: 10
 
-  phpmyadmin:
-    image: phpmyadmin:latest
-    environment:
-      PMA_HOST: mysql
-      PMA_USER: root
-      PMA_PASSWORD: 66alb45nu@s
-    ports:
-      - "8081:80"
-    depends_on:
-      - mysql
-
   ai-service:
     build: ./ai-service
     environment:
-      AI_SERVICE_TOKEN: change-me-internal-shared-secret
-      LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_API_BASE: ${LLM_API_BASE:-https://api.openai.com/v1}
-      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      AI_SERVICE_TOKEN: ${APP_AI_SHARED_SECRET:-change-me-internal-shared-secret}
+      LLM_API_KEY: ${APP_AI_API_KEY:-}
+      LLM_API_BASE: ${LLM_API_BASE:-https://api.anthropic.com}
+      LLM_MODEL: ${APP_AI_MODEL:-claude-3-5-sonnet-20241022}
+      LLM_PROVIDER: ${APP_AI_PROVIDER:-anthropic}
     ports:
       - "8000:8000"
 
   backend:
     build: ./backend
     depends_on:
-      mysql:
+      postgres:
         condition: service_healthy
       ai-service:
         condition: service_started
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/code_review?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=utf8&connectionCollation=utf8mb4_unicode_ci&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: 66alb45nu@s
+      # Database
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:postgresql://postgres:5432/code_review}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-code_review}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:-code_review}
       SPRING_JPA_HIBERNATE_DDL_AUTO: none
-      APP_JWT_SECRET: change-me-to-a-64-char-random-string-for-local-dev-only-xxxx
-      APP_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
-      APP_AI_BASE_URL: http://ai-service:8000
-      APP_AI_SHARED_SECRET: change-me-internal-shared-secret
-      APP_GITHUB_CLIENT_ID: ${GITHUB_OAUTH_CLIENT_ID:-}
-      APP_GITHUB_CLIENT_SECRET: ${GITHUB_OAUTH_CLIENT_SECRET:-}
+      SPRING_FLYWAY_ENABLED: "true"
+      
+      # Security & JWT
+      APP_JWT_SECRET: ${APP_JWT_SECRET:-dev-secret-key-change-in-production-min-64-chars-long-for-security}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef}
+      
+      # AI Service
+      APP_AI_BASE_URL: ${APP_AI_BASE_URL:-http://ai-service:8000}
+      APP_AI_SHARED_SECRET: ${APP_AI_SHARED_SECRET:-change-me-internal-shared-secret}
+      APP_AI_PROVIDER: ${APP_AI_PROVIDER:-anthropic}
+      APP_AI_MODEL: ${APP_AI_MODEL:-claude-3-5-sonnet-20241022}
+      APP_AI_API_KEY: ${APP_AI_API_KEY:-}
+      
+      # GitHub OAuth
+      APP_GITHUB_CLIENT_ID: ${APP_GITHUB_CLIENT_ID:-}
+      APP_GITHUB_CLIENT_SECRET: ${APP_GITHUB_CLIENT_SECRET:-}
+      APP_GITHUB_OAUTH_REDIRECT: ${APP_GITHUB_OAUTH_REDIRECT:-http://localhost:8080/api/auth/oauth/github/callback}
+      
+      # Email Configuration
+      APP_EMAIL_ENABLED: ${APP_EMAIL_ENABLED:-true}
+      APP_EMAIL_SMTP_ENABLED: ${APP_EMAIL_SMTP_ENABLED:-false}
+      APP_EMAIL_SMTP_HOST: ${APP_EMAIL_SMTP_HOST:-smtp.gmail.com}
+      APP_EMAIL_SMTP_PORT: ${APP_EMAIL_SMTP_PORT:-587}
+      APP_EMAIL_SMTP_USERNAME: ${APP_EMAIL_SMTP_USERNAME:-}
+      APP_EMAIL_SMTP_PASSWORD: ${APP_EMAIL_SMTP_PASSWORD:-}
+      
+      # URLs
+      APP_PUBLIC_BASE_URL: ${APP_PUBLIC_BASE_URL:-http://localhost:4200}
+      APP_FRONTEND_URL: ${APP_FRONTEND_URL:-http://localhost:4200}
+      
+      # Seeding
+      APP_SEED_ENABLED: ${APP_SEED_ENABLED:-true}
+      APP_SEED_ADMIN_EMAIL: ${APP_SEED_ADMIN_EMAIL:-admin@codebuddies.dev}
+      APP_SEED_ADMIN_PASSWORD: ${APP_SEED_ADMIN_PASSWORD:-ChangeMe!Admin1}
     ports:
       - "8080:8080"
 
@@ -66,4 +84,4 @@ services:
       - "4200:80"
 
 volumes:
-  mysqldata:
+  postgresdata:

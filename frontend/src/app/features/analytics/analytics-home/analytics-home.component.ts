@@ -10,6 +10,7 @@ import { ChartConfiguration } from 'chart.js';
 import { AnalyticsService } from '../../../core/services/analytics.service';
 import { RepositoryService } from '../../../core/services/repository.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { SecurityBannerComponent, BannerStat } from '../../../shared/components/security-banner/security-banner.component';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { Repository } from '../../../core/models';
@@ -20,6 +21,7 @@ import { Repository } from '../../../core/models';
   imports: [
     ReactiveFormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatFormFieldModule,
     MatSelectModule, BaseChartDirective, SkeletonLoaderComponent, EmptyStateComponent,
+    SecurityBannerComponent,
   ],
   templateUrl: './analytics-home.component.html',
   styleUrl: './analytics-home.component.scss',
@@ -45,6 +47,12 @@ export class AnalyticsHomeComponent implements OnInit {
     ],
   };
   options = { responsive: true };
+
+  bannerStats: BannerStat[] = [
+    { icon: 'insights', label: 'Analytics' },
+    { icon: 'storage', label: 'Repositories' },
+    { icon: 'assessment', label: 'Reports' }
+  ];
 
   ngOnInit(): void {
     this.repos.list().subscribe((r) => (this.repositories = r));
@@ -105,4 +113,8 @@ export class AnalyticsHomeComponent implements OnInit {
     this.compare = !this.compare;
     this.load();
   }
+
+  refresh = (): void => {
+    this.load();
+  };
 }

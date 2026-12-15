@@ -1,56 +1,117 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { AuthService } from '../../../core/services/auth.service';
+import { Component, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AuthService } from '../../../services/auth.service';
+import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-oauth-callback',
   standalone: true,
-  imports: [MatProgressSpinnerModule, RouterLink],
+  imports: [CommonModule],
   template: `
-    <div class="wrap">
-      @if (error) {
-        <h1 i18n>Sign-in failed</h1>
-        <p>{{ error }}</p>
-        <a routerLink="/login" i18n>Back to login</a>
-      } @else {
-        <mat-spinner diameter="40"></mat-spinner>
-        <p i18n>Completing sign-in…</p>
-      }
+    <div class="callback-container">
+      <div class="callback-box">
+        <div class="spinner"></div>
+        <h2>Signing you in...</h2>
+        <p>Please wait while we complete your authentication.</p>
+      </div>
     </div>
   `,
-  styles: [
-    `
-      .wrap {
-        min-height: 100vh;
-        display: grid;
-        place-content: center;
-        gap: 1rem;
-        text-align: center;
+  styles: [`
+    .callback-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .callback-box {
+      background: white;
+      border-radius: 12px;
+      padding: 40px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    h2 {
+      margin: 20px 0 10px;
+      color: #1a1a1a;
+    }
+
+    p {
+      color: #666;
+      font-size: 14px;
+      margin: 0;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid rgba(102, 126, 234, 0.1);
+      border-top-color: #667eea;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
       }
-    `,
-  ],
+    }
+  `]
 })
-export class OauthCallbackComponent implements OnInit {
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
-  private readonly auth = inject(AuthService);
-  error = '';
+export class OAuthCallbackComponent implements OnInit {
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private authService: AuthService
+  ) {}
 
   ngOnInit(): void {
-    const err = this.route.snapshot.queryParamMap.get('error');
-    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/dashboard';
-    if (err) {
-      this.error = err;
-      return;
-    }
-    // Backend completes cookie/token exchange; restore session then redirect.
-    this.auth.restoreSession().subscribe((ok) => {
-      if (ok) {
-        void this.router.navigateByUrl(returnUrl);
-      } else {
-        this.error = 'OAuth callback could not establish a session. Try again or use email login.';
+    this.handleCallback();
+  }
+
+  private handleCallback(): void {
+    // Extract query parameters
+    this.route.queryParams.subscribe(params => {
+      const provider = params['provider'];
+      const code = params['code'];
+      const state = params['state'];
+      const error = params['error'];
+
+      // Check for OAuth errors
+      if (error) {
+        const errorDescription = params['error_description'] || 'OAuth authentication failed';
+        console.error(`OAuth error from ${provider}:`, errorDescription);
+        this.router.navigate(['/auth/login'], {
+          queryParams: { error: errorDescription }
+        });
+        return;
       }
+
+      // Validate required parameters
+      if (!provider || !code || !state) {
+        console.error('Missing OAuth parameters');
+        this.router.navigate(['/auth/login'], {
+          queryParams: { error: 'Missing OAuth parameters' }
+        });
+        return;
+      }
+
+      // Handle OAuth callback
+      this.authService.handleOAuthCallback(provider, code, state).subscribe({
+        next: () => {
+          // Successfully authenticated, redirect to dashboard
+          this.router.navigate(['/dashboard']);
+        },
+        error: (error) => {
+          console.error('OAuth callback error:', error);
+          this.router.navigate(['/auth/login'], {
+            queryParams: { error: error.message || 'Authentication failed' }
+          });
+        }
+      });
     });
   }
 }

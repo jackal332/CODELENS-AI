@@ -1,54 +1,61 @@
 @if (loading) {
   <app-skeleton-loader />
 } @else if (repo) {
-  <section>
-    <header class="head">
-      <div>
-        <h1>{{ repo.fullName }}</h1>
-        <p class="muted">
-          Webhook: {{ repo.webhookStatus || 'pending' }} · AI review:
-          {{ repo.aiReviewEnabled ? 'On' : 'Off' }}
-        </p>
-      </div>
-      <div class="actions">
-        <a mat-stroked-button [routerLink]="['/repositories', repo.id, 'pull-requests']" i18n>Pull requests</a>
-        @if (auth.hasRole('ADMIN', 'TEAM_LEAD')) {
-          <a mat-flat-button color="primary" [routerLink]="['/repositories', repo.id, 'config']" i18n>Configuration</a>
-          <a mat-stroked-button [routerLink]="['/repositories', repo.id, 'team']" i18n>Team</a>
-        }
-      </div>
-    </header>
-
-    <div class="stats">
-      <div class="stat"><span i18n>Pass threshold</span><strong>{{ repo.passThreshold }}</strong></div>
-      <div class="stat"><span i18n>Block threshold</span><strong>{{ repo.blockThreshold }}</strong></div>
-      <div class="stat"><span i18n>Static analysis</span><strong>{{ repo.staticAnalysisEnabled ? 'On' : 'Off' }}</strong></div>
+  <div class="page-wrapper">
+    <!-- Banner -->
+    <div class="banner-container">
+      <app-security-banner
+        icon="folder_open"
+        [title]="repo.fullName"
+        description="Repository configuration, webhooks, and pull request tracking"
+        [stats]="bannerStats"
+        [onRefresh]="refresh"
+      ></app-security-banner>
     </div>
 
-    <div class="panel">
-      <h2 i18n>Recent pull requests</h2>
-      <table mat-table [dataSource]="prs" class="full">
-        <ng-container matColumnDef="title">
-          <th mat-header-cell *matHeaderCellDef i18n>PR</th>
-          <td mat-cell *matCellDef="let p">
-            <a [routerLink]="['/pull-requests', p.id]">#{{ p.number }} {{ p.title }}</a>
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="authorLogin">
-          <th mat-header-cell *matHeaderCellDef i18n>Author</th>
-          <td mat-cell *matCellDef="let p">{{ p.authorLogin }}</td>
-        </ng-container>
-        <ng-container matColumnDef="state">
-          <th mat-header-cell *matHeaderCellDef i18n>State</th>
-          <td mat-cell *matCellDef="let p">{{ p.state }}</td>
-        </ng-container>
-        <ng-container matColumnDef="gateResult">
-          <th mat-header-cell *matHeaderCellDef i18n>Gate</th>
-          <td mat-cell *matCellDef="let p"><app-gate-badge [gate]="p.gateResult" /></td>
-        </ng-container>
-        <tr mat-header-row *matHeaderRowDef="columns"></tr>
-        <tr mat-row *matRowDef="let row; columns: columns"></tr>
-      </table>
+    <!-- Content -->
+    <div class="content-container">
+      <section class="scrollable-content">
+        <div class="stats">
+          <div class="stat"><span i18n>Pass threshold</span><strong>{{ repo.passThreshold }}</strong></div>
+          <div class="stat"><span i18n>Block threshold</span><strong>{{ repo.blockThreshold }}</strong></div>
+          <div class="stat"><span i18n>Static analysis</span><strong>{{ repo.staticAnalysisEnabled ? 'On' : 'Off' }}</strong></div>
+        </div>
+
+        <div class="actions">
+          <a mat-stroked-button [routerLink]="['/repositories', repo.id, 'pull-requests']" i18n>Pull requests</a>
+          @if (auth.hasRole('ADMIN', 'TEAM_LEAD')) {
+            <a mat-flat-button color="primary" [routerLink]="['/repositories', repo.id, 'config']" i18n>Configuration</a>
+            <a mat-stroked-button [routerLink]="['/repositories', repo.id, 'team']" i18n>Team</a>
+          }
+        </div>
+
+        <div class="panel">
+          <h2 i18n>Recent pull requests</h2>
+          <table mat-table [dataSource]="prs" class="full">
+            <ng-container matColumnDef="title">
+              <th mat-header-cell *matHeaderCellDef i18n>PR</th>
+              <td mat-cell *matCellDef="let p">
+                <a [routerLink]="['/pull-requests', p.id]">#{{ p.number }} {{ p.title }}</a>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="authorLogin">
+              <th mat-header-cell *matHeaderCellDef i18n>Author</th>
+              <td mat-cell *matCellDef="let p">{{ p.authorLogin }}</td>
+            </ng-container>
+            <ng-container matColumnDef="state">
+              <th mat-header-cell *matHeaderCellDef i18n>State</th>
+              <td mat-cell *matCellDef="let p">{{ p.state }}</td>
+            </ng-container>
+            <ng-container matColumnDef="gateResult">
+              <th mat-header-cell *matHeaderCellDef i18n>Gate</th>
+              <td mat-cell *matCellDef="let p"><app-gate-badge [gate]="p.gateResult" /></td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="columns"></tr>
+            <tr mat-row *matRowDef="let row; columns: columns"></tr>
+          </table>
+        </div>
+      </section>
     </div>
-  </section>
+  </div>
 }

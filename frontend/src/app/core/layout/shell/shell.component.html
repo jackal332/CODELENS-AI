@@ -20,16 +20,20 @@
         <mat-icon matListItemIcon>folder_open</mat-icon>
         <span matListItemTitle>Repositories</span>
       </a>
-      @if (auth.hasRole('ADMIN', 'TEAM_LEAD')) {
-        <a mat-list-item routerLink="/analytics" routerLinkActive="active" i18n>
-          <mat-icon matListItemIcon>insights</mat-icon>
-          <span matListItemTitle>Analytics</span>
+      @if (auth.hasRole('TEAM_LEAD')) {
+        <a mat-list-item [routerLink]="'/analytics/team/' + (auth.profile()?.teamId || '')" routerLinkActive="active" i18n>
+          <mat-icon matListItemIcon>analytics</mat-icon>
+          <span matListItemTitle>Team Analytics</span>
+        </a>
+        <a mat-list-item routerLink="/team/members" routerLinkActive="active" i18n>
+          <mat-icon matListItemIcon>group_add</mat-icon>
+          <span matListItemTitle>Member Management</span>
+        </a>
+        <a mat-list-item routerLink="/notifications" routerLinkActive="active" i18n>
+          <mat-icon matListItemIcon>notifications</mat-icon>
+          <span matListItemTitle>Notifications</span>
         </a>
       }
-      <a mat-list-item routerLink="/notifications" routerLinkActive="active" i18n>
-        <mat-icon matListItemIcon>notifications</mat-icon>
-        <span matListItemTitle>Notifications</span>
-      </a>
       <p class="nav-label">Operations</p>
       @if (auth.hasRole('ADMIN') || auth.hasRole('TEAM_LEAD')) {
         <a mat-list-item routerLink="/audit-log" routerLinkActive="active" i18n>
@@ -39,10 +43,6 @@
       }
       @if (auth.hasRole('ADMIN')) {
         <p class="nav-label">Admin</p>
-        <a mat-list-item routerLink="/dashboard/system-admin" routerLinkActive="active">
-          <mat-icon matListItemIcon>show_chart</mat-icon>
-          <span matListItemTitle>Analytics</span>
-        </a>
         <a mat-list-item routerLink="/admin/users" routerLinkActive="active">
           <mat-icon matListItemIcon>group</mat-icon>
           <span matListItemTitle>Users</span>

@@ -117,6 +117,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'team/members',
+        canActivate: [roleGuard('TEAM_LEAD')],
+        loadComponent: () =>
+          import('./features/team-management/member-management/member-management.component').then(
+            (m) => m.MemberManagementComponent
+          ),
+      },
+      {
         path: 'dashboard/developer',
         canActivate: [roleGuard('DEVELOPER')],
         loadComponent: () =>
@@ -206,14 +214,6 @@ export const routes: Routes = [
 
       // ── Analytics ─────────────────────────────────────────────────────────
       {
-        path: 'analytics',
-        canActivate: [roleGuard('ADMIN', 'TEAM_LEAD')],
-        loadComponent: () =>
-          import('./features/analytics/analytics-home/analytics-home.component').then(
-            (m) => m.AnalyticsHomeComponent
-          ),
-      },
-      {
         path: 'analytics/repository/:id',
         canActivate: [roleGuard('ADMIN', 'TEAM_LEAD')],
         loadComponent: () =>
@@ -252,34 +252,6 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./features/profile/profile-overview/profile-overview.component').then(
                 (m) => m.ProfileOverviewComponent
-              ),
-          },
-          {
-            path: 'security',
-            loadComponent: () =>
-              import('./features/profile/profile-security/profile-security.component').then(
-                (m) => m.ProfileSecurityComponent
-              ),
-          },
-          {
-            path: 'connected-accounts',
-            loadComponent: () =>
-              import('./features/profile/profile-connected-accounts/profile-connected-accounts.component').then(
-                (m) => m.ProfileConnectedAccountsComponent
-              ),
-          },
-          {
-            path: 'api-tokens',
-            loadComponent: () =>
-              import('./features/profile/profile-api-tokens/profile-api-tokens.component').then(
-                (m) => m.ProfileApiTokensComponent
-              ),
-          },
-          {
-            path: 'privacy',
-            loadComponent: () =>
-              import('./features/profile/profile-privacy/profile-privacy.component').then(
-                (m) => m.ProfilePrivacyComponent
               ),
           },
           {

@@ -8,12 +8,13 @@ import { AuthService } from '../../../core/services/auth.service';
 import { FeatureFlagService } from '../../../core/services/feature-flag.service';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { GateBadgeComponent } from '../../../shared/components/gate-badge/gate-badge.component';
+import { SecurityBannerComponent, BannerStat } from '../../../shared/components/security-banner/security-banner.component';
 import { PullRequest, Repository } from '../../../core/models';
 
 @Component({
   selector: 'app-repository-detail',
   standalone: true,
-  imports: [RouterLink, MatButtonModule, MatTableModule, SkeletonLoaderComponent, GateBadgeComponent],
+  imports: [RouterLink, MatButtonModule, MatTableModule, SkeletonLoaderComponent, GateBadgeComponent, SecurityBannerComponent],
   templateUrl: './repository-detail.component.html',
   styleUrl: './repository-detail.component.scss',
 })
@@ -28,6 +29,8 @@ export class RepositoryDetailComponent implements OnInit {
   repo?: Repository;
   prs: PullRequest[] = [];
   columns = ['title', 'authorLogin', 'state', 'gateResult'];
+  
+  bannerStats: BannerStat[] = [];
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id')!;
@@ -35,10 +38,19 @@ export class RepositoryDetailComponent implements OnInit {
     this.repos.get(id).subscribe({
       next: (repo) => {
         this.repo = repo;
+        this.bannerStats = [
+          { icon: 'folder_open', label: 'Repository' },
+          { icon: 'webhook', label: 'Webhook' },
+          { icon: 'assessment', label: 'Reviews' },
+        ];
         this.loading = false;
       },
       error: () => (this.loading = false),
     });
     this.reviews.listPullRequests(id).subscribe({ next: (prs) => (this.prs = prs.slice(0, 10)) });
+  }
+
+  refresh(): void {
+    this.ngOnInit();
   }
 }

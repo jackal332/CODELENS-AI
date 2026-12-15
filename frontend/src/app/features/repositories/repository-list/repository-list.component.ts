@@ -141,6 +141,16 @@ export class RepositoryListComponent implements OnInit {
 }
 
 
+// Helper function to detect provider from URL
+function getProviderFromUrl(htmlUrl: string): string {
+  if (!htmlUrl) return 'Repository';
+  if (htmlUrl.includes('github.com')) return 'GitHub';
+  if (htmlUrl.includes('gitlab.com')) return 'GitLab';
+  if (htmlUrl.includes('bitbucket.org')) return 'Bitbucket';
+  return 'Repository';
+}
+
+
 // Repository Details Dialog
 @Component({
   selector: 'app-repository-details-dialog',
@@ -203,7 +213,7 @@ export class RepositoryListComponent implements OnInit {
           </div>
           <mat-divider></mat-divider>
           <div class="detail-item full-width">
-            <span class="label">GitHub URL</span>
+            <span class="label">{{ getProviderLabel() }} URL</span>
             <a [href]="data.htmlUrl" target="_blank" class="link">{{ data.htmlUrl }}</a>
           </div>
         </div>
@@ -212,7 +222,7 @@ export class RepositoryListComponent implements OnInit {
         <button mat-button mat-dialog-close>Close</button>
         <a mat-flat-button color="primary" [href]="data.htmlUrl" target="_blank">
           <mat-icon>open_in_new</mat-icon>
-          Open in GitHub
+          Open in {{ getProviderLabel() }}
         </a>
       </mat-dialog-actions>
     </div>
@@ -297,6 +307,10 @@ export class RepositoryListComponent implements OnInit {
 })
 export class RepositoryDetailsDialogComponent {
   constructor(@Inject(MAT_DIALOG_DATA) public data: Repository) {}
+  
+  getProviderLabel(): string {
+    return getProviderFromUrl(this.data.htmlUrl);
+  }
 }
 
 // Repository Config Dialog

@@ -29,11 +29,16 @@ public class AuthController {
     private final AuthService authService;
     private final AccountService accountService;
     private final GithubOAuthService githubOAuthService;
+    private final GitlabOAuthService gitlabOAuthService;
+    private final GoogleOAuthService googleOAuthService;
 
-    public AuthController(AuthService authService, AccountService accountService, GithubOAuthService githubOAuthService) {
+    public AuthController(AuthService authService, AccountService accountService, GithubOAuthService githubOAuthService,
+                         GitlabOAuthService gitlabOAuthService, GoogleOAuthService googleOAuthService) {
         this.authService = authService;
         this.accountService = accountService;
         this.githubOAuthService = githubOAuthService;
+        this.gitlabOAuthService = gitlabOAuthService;
+        this.googleOAuthService = googleOAuthService;
     }
 
     @PostMapping("/login")
@@ -80,8 +85,6 @@ public class AuthController {
     public Map<String, String> oauthLogin(@PathVariable String provider,
                                    @RequestParam(required = false) String userId,
                                    @AuthenticationPrincipal AuthPrincipal principal) {
-        requireGithub(provider);
-        
         // Try to get user ID from either principal (if JWT is sent) or from query param
         UUID actualUserId = null;
         if (principal != null) {
@@ -97,14 +100,20 @@ public class AuthController {
         }
         
         if (actualUserId == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User must be authenticated to connect GitHub");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User must be authenticated to connect social account");
         }
         
         // Embed the user ID in the state parameter so it's available on callback
-        String encryptedState = "login|" + actualUserId;
-        System.out.println("DEBUG: OAuth login initiated for user: " + actualUserId + ", state: " + encryptedState);
+        String state = "login|" + actualUserId;
+        System.out.println("DEBUG: OAuth login initiated for provider: " + provider + ", user: " + actualUserId);
         
-        String redirectUrl = githubOAuthService.loginRedirectUrl(encryptedState);
+        String redirectUrl = switch (provider.toLowerCase()) {
+            case "github" -> githubOAuthService.loginRedirectUrl(state);
+            case "gitlab" -> gitlabOAuthService.loginRedirectUrl(state);
+            case "google" -> googleOAuthService.loginRedirectUrl(state);
+            default -> throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "Provider " + provider + " is not supported");
+        };
+        
         return Map.of("redirectUrl", redirectUrl);
     }
 
@@ -122,24 +131,23 @@ public class AuthController {
                                  @RequestParam String state,
                                  @AuthenticationPrincipal AuthPrincipal principal,
                                  HttpServletRequest request) {
-        requireGithub(provider);
         try {
             System.out.println("DEBUG: OAuth callback received for provider: " + provider + ", state: " + state);
-            // Exchange code for token and link GitHub account
-            String userId = principal != null ? principal.userId().toString() : null;
-            githubOAuthService.handleCallback(code, state, request.getRemoteAddr(), userId);
-            System.out.println("DEBUG: OAuth callback successful");
-            return new RedirectView("http://localhost:4200/profile/connected-accounts?status=success");
+            
+            switch (provider.toLowerCase()) {
+                case "github" -> githubOAuthService.handleCallback(code, state, request.getRemoteAddr(), 
+                                                                   principal != null ? principal.userId().toString() : null);
+                case "gitlab" -> gitlabOAuthService.handleCallback(code, state, request.getRemoteAddr());
+                case "google" -> googleOAuthService.handleCallback(code, state, request.getRemoteAddr());
+                default -> throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "Provider not supported");
+            }
+            
+            System.out.println("DEBUG: OAuth callback successful for provider: " + provider);
+            return new RedirectView("http://localhost:4200/profile/connected-accounts?provider=" + provider + "&status=success");
         } catch (Exception ex) {
             System.err.println("DEBUG: OAuth callback failed: " + ex.getMessage());
             ex.printStackTrace();
             return new RedirectView("http://localhost:4200/profile/connected-accounts?status=error&message=" + ex.getMessage());
-        }
-    }
-
-    private void requireGithub(String provider) {
-        if (!"github".equalsIgnoreCase(provider)) {
-            throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "Only GitHub is supported in MVP");
         }
     }
 

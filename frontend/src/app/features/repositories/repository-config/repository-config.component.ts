@@ -12,6 +12,7 @@ import { RepositoryService } from '../../../core/services/repository.service';
 import { CanComponentDeactivate } from '../../../core/guards/unsaved-changes.guard';
 import { GateBadgeComponent } from '../../../shared/components/gate-badge/gate-badge.component';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
+import { SecurityBannerComponent, BannerStat } from '../../../shared/components/security-banner/security-banner.component';
 import { thresholdRangeValidator, globPatternValidator } from '../../../shared/validators/threshold.validators';
 import { Repository } from '../../../core/models';
 
@@ -30,6 +31,7 @@ import { Repository } from '../../../core/models';
     MatCheckboxModule,
     GateBadgeComponent,
     SkeletonLoaderComponent,
+    SecurityBannerComponent,
   ],
   templateUrl: './repository-config.component.html',
   styleUrl: './repository-config.component.scss',
@@ -45,6 +47,12 @@ export class RepositoryConfigComponent implements OnInit, CanComponentDeactivate
   repo?: Repository;
   sampleScore = 72;
   defaults = { passThreshold: 80, blockThreshold: 50 };
+
+  bannerStats: BannerStat[] = [
+    { icon: 'tune', label: 'Quality Gates' },
+    { icon: 'security', label: 'Security Rules' },
+    { icon: 'build', label: 'Analysis Tools' },
+  ];
 
   readonly form = this.fb.nonNullable.group(
     {
@@ -189,5 +197,10 @@ export class RepositoryConfigComponent implements OnInit, CanComponentDeactivate
       event.preventDefault();
       event.returnValue = '';
     }
+  }
+
+  refresh(): void {
+    const id = this.route.snapshot.paramMap.get('id')!;
+    this.ngOnInit();
   }
 }

@@ -1,3 +1,63 @@
+::ng-deep .content {
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.analytics-section {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  width: 100%;
+}
+
+.page-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.banner-container {
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 999;
+}
+
+.content-container {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.analytics-content {
+  display: grid;
+  gap: 1.25rem;
+  width: 100%;
+  margin-inline: auto;
+  padding: 1.25rem 0.5cm;
+}
+
+.controls-bar {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+}
+
 .head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 h1 { margin: 0; font-family: var(--cl-display); }
 .muted { color: var(--cl-muted); }

@@ -14,6 +14,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { DatePipe } from '@angular/common';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
+import { SecurityBannerComponent, BannerStat } from '../../../shared/components/security-banner/security-banner.component';
 import { WorkspaceService, WorkspaceUser } from '../../../core/services/workspace.service';
 import { UserRole } from '../../../core/models';
 
@@ -34,19 +35,34 @@ import { UserRole } from '../../../core/models';
     MatMenuModule,
     MatChipsModule,
     DatePipe,
+    SecurityBannerComponent,
   ],
   template: `
-    <div class="admin-users">
-      <div class="page-head">
-        <div>
-          <h1>Users</h1>
-          <p class="muted">Manage members, roles, and account status.</p>
-        </div>
-        <a mat-flat-button color="primary" routerLink="/admin/invitations">
-          <mat-icon>person_add</mat-icon>
-          Invite people
-        </a>
+    <div class="page-wrapper">
+      <!-- Banner -->
+      <div class="banner-container">
+        <app-security-banner
+          icon="people"
+          title="Users"
+          description="Manage members, roles, and account status."
+          [stats]="bannerStats"
+          [onRefresh]="refresh"
+        ></app-security-banner>
       </div>
+
+      <!-- Content -->
+      <div class="content-container">
+        <div class="admin-users">
+          <div class="page-head">
+            <div>
+              <h1>Users</h1>
+              <p class="muted">Manage members, roles, and account status.</p>
+            </div>
+            <a mat-flat-button color="primary" routerLink="/admin/invitations">
+              <mat-icon>person_add</mat-icon>
+              Invite people
+            </a>
+          </div>
 
       <!-- Filter bar -->
       <form class="filters" [formGroup]="filters">
@@ -158,9 +174,42 @@ import { UserRole } from '../../../core/models';
           <tr mat-row *matRowDef="let r; columns: cols"></tr>
         </table>
       }
+        </div>
+      </div>
     </div>
   `,
   styles: [`
+    ::ng-deep .content {
+      max-width: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .page-wrapper {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .banner-container {
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      z-index: 999;
+    }
+
+    .content-container {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
     .admin-users { display: grid; gap: 1.25rem; }
     .page-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem; }
     h1 { font-family: var(--cl-display); margin: 0; font-size: 1.4rem; }
@@ -188,6 +237,12 @@ export class AdminUsersComponent implements OnInit {
   selected: string[] = [];
   loading = true;
   cols = ['select', 'user', 'role', 'team', 'status', 'lastActive', 'actions'];
+  
+  bannerStats: BannerStat[] = [
+    { icon: 'people', label: 'Team Members' },
+    { icon: 'admin_panel_settings', label: 'Role Management' },
+    { icon: 'verified_user', label: 'User Status' }
+  ];
 
   readonly filters = this.fb.nonNullable.group({ q: [''], role: [''], status: [''] });
 
@@ -195,6 +250,10 @@ export class AdminUsersComponent implements OnInit {
     this.filters.valueChanges.pipe(debounceTime(300), distinctUntilChanged()).subscribe(() => this.applyFilters());
     this.loadUsers();
   }
+
+  refresh = (): void => {
+    this.ngOnInit();
+  };
 
   loadUsers(): void {
     this.loading = true;

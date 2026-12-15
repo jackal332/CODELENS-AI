@@ -1,3 +1,41 @@
+::ng-deep .content {
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.page-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.banner-container {
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 999;
+}
+
+.content-container {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.scrollable-content {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
 .head {
   display: flex;
   justify-content: space-between;
@@ -9,6 +47,12 @@ h1 {
   margin: 0;
   font-family: var(--cl-display);
 }
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #1f2937;
+}
 .muted {
   color: var(--cl-muted);
 }
@@ -19,22 +63,25 @@ h1 {
 .panel {
   border: 1px solid var(--cl-border);
   border-radius: 12px;
-  padding: 1rem 1.1rem;
+  padding: 1.25rem;
   background: color-mix(in srgb, var(--cl-surface) 90%, transparent);
   display: grid;
   gap: 0.75rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 .sliders,
 .tools {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.75rem;
 }
 .preview {
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
   align-items: center;
-  margin-top: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--cl-border);
 }
 .path-row {
   display: flex;
@@ -48,11 +95,34 @@ h1 {
   display: flex;
   gap: 0.75rem;
   justify-content: flex-end;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--cl-border);
 }
 .error {
-  color: #fecaca;
+  color: #dc2626;
+  font-size: 0.875rem;
+  margin-top: 0.25rem;
+}
+.matched {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--cl-border);
+}
+.matched h3 {
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #374151;
 }
 .matched ul {
   margin: 0;
-  padding-left: 1.1rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+.matched li {
+  margin: 0.5rem 0;
+  font-size: 0.9rem;
+  color: #6b7280;
+  font-family: monospace;
 }

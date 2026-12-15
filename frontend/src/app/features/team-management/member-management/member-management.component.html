@@ -1,0 +1,132 @@
+<section class="page">
+  <div class="page-wrapper">
+    <!-- Banner -->
+    <div class="banner-container">
+      <app-security-banner
+        icon="people"
+        title="Member Management"
+        description="Manage your team members and their roles."
+        [stats]="bannerStats"
+        [onRefresh]="refresh"
+      ></app-security-banner>
+    </div>
+
+    <!-- Content -->
+    <div class="content-container">
+      <section class="content">
+        <header class="head">
+          <div>
+            <h1 i18n>Team Members</h1>
+            <p i18n>Manage your team members and their access levels.</p>
+          </div>
+          <div class="actions">
+            <button mat-flat-button color="primary" (click)="inviteTeamMember()" i18n>
+              <mat-icon>person_add</mat-icon>
+              Invite member
+            </button>
+          </div>
+        </header>
+
+        @if (loading) {
+          <app-skeleton-loader [count]="1" />
+        } @else if (teamMembers.length === 0) {
+          <app-empty-state
+            title="No team members"
+            message="Your team members will appear here. Click 'Invite member' to get started."
+            icon="people"
+          />
+        } @else {
+          <div class="panel">
+            <table mat-table [dataSource]="teamMembers" class="full">
+              <!-- Email Column -->
+              <ng-container matColumnDef="email">
+                <th mat-header-cell *matHeaderCellDef i18n>Email</th>
+                <td mat-cell *matCellDef="let m"><strong>{{ m.email }}</strong></td>
+              </ng-container>
+
+              <!-- Name Column -->
+              <ng-container matColumnDef="displayName">
+                <th mat-header-cell *matHeaderCellDef i18n>Name</th>
+                <td mat-cell *matCellDef="let m">{{ m.displayName || '—' }}</td>
+              </ng-container>
+
+              <!-- Role Column -->
+              <ng-container matColumnDef="role">
+                <th mat-header-cell *matHeaderCellDef i18n>Role</th>
+                <td mat-cell *matCellDef="let m">
+                  <span class="badge" [style.backgroundColor]="getRoleColor(m.role)">
+                    {{ m.role | titlecase }}
+                  </span>
+                </td>
+              </ng-container>
+
+              <!-- Status Column -->
+              <ng-container matColumnDef="status">
+                <th mat-header-cell *matHeaderCellDef i18n>Status</th>
+                <td mat-cell *matCellDef="let m">
+                  <span class="status" [style.backgroundColor]="getStatusColor(m.status)">
+                    {{ m.status | titlecase }}
+                  </span>
+                </td>
+              </ng-container>
+
+              <!-- Joined Column -->
+              <ng-container matColumnDef="createdAt">
+                <th mat-header-cell *matHeaderCellDef i18n>Joined</th>
+                <td mat-cell *matCellDef="let m">{{ m.createdAt | date: 'short' }}</td>
+              </ng-container>
+
+              <!-- Actions Column -->
+              <ng-container matColumnDef="actions">
+                <th mat-header-cell *matHeaderCellDef i18n>Actions</th>
+                <td mat-cell *matCellDef="let m">
+                  <button mat-icon-button [matMenuTriggerFor]="menu">
+                    <mat-icon>more_vert</mat-icon>
+                  </button>
+                  <mat-menu #menu="matMenu">
+                    <button mat-menu-item (click)="viewMember(m)">
+                      <mat-icon>visibility</mat-icon>
+                      <span i18n>View Details</span>
+                    </button>
+                    <button mat-menu-item (click)="editMember(m)">
+                      <mat-icon>edit</mat-icon>
+                      <span i18n>Edit Role</span>
+                    </button>
+                    @if (m.status === 'PENDING') {
+                      <button mat-menu-item (click)="resendInvite(m)">
+                        <mat-icon>send</mat-icon>
+                        <span i18n>Resend Invite</span>
+                      </button>
+                    }
+                    <mat-divider></mat-divider>
+                    @if (m.status === 'ACTIVE') {
+                      <button mat-menu-item (click)="suspendMember(m)">
+                        <mat-icon>pause_circle</mat-icon>
+                        <span i18n>Suspend</span>
+                      </button>
+                    }
+                    @if (m.status !== 'DISABLED') {
+                      <button mat-menu-item (click)="deactivateMember(m)">
+                        <mat-icon>block</mat-icon>
+                        <span i18n>Deactivate</span>
+                      </button>
+                    }
+                    <mat-divider></mat-divider>
+                    <button mat-menu-item (click)="deleteMember(m)" class="warn">
+                      <mat-icon>delete</mat-icon>
+                      <span i18n>Delete</span>
+                    </button>
+                  </mat-menu>
+                </td>
+              </ng-container>
+
+              <!-- Table rows -->
+              <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+              <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+            </table>
+          </div>
+        }
+      </section>
+    </div>
+  </div>
+</section>

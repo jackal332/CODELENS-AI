@@ -11,6 +11,8 @@ public class AppProperties {
     private final Encryption encryption = new Encryption();
     private final Ai ai = new Ai();
     private final Github github = new Github();
+    private final Gitlab gitlab = new Gitlab();
+    private final Google google = new Google();
     private final Review review = new Review();
     private final Seed seed = new Seed();
     private final Email email = new Email();
@@ -30,6 +32,14 @@ public class AppProperties {
 
     public Github getGithub() {
         return github;
+    }
+
+    public Gitlab getGitlab() {
+        return gitlab;
+    }
+
+    public Google getGoogle() {
+        return google;
     }
 
     public Review getReview() {
@@ -155,6 +165,66 @@ public class AppProperties {
         public void setApiBase(String apiBase) {
             this.apiBase = apiBase;
         }
+
+        public String getClientId() {
+            return clientId;
+        }
+
+        public void setClientId(String clientId) {
+            this.clientId = clientId;
+        }
+
+        public String getClientSecret() {
+            return clientSecret;
+        }
+
+        public void setClientSecret(String clientSecret) {
+            this.clientSecret = clientSecret;
+        }
+
+        public String getOauthRedirect() {
+            return oauthRedirect;
+        }
+
+        public void setOauthRedirect(String oauthRedirect) {
+            this.oauthRedirect = oauthRedirect;
+        }
+    }
+
+    public static class Gitlab {
+        private String clientId;
+        private String clientSecret;
+        private String oauthRedirect;
+
+        public String getClientId() {
+            return clientId;
+        }
+
+        public void setClientId(String clientId) {
+            this.clientId = clientId;
+        }
+
+        public String getClientSecret() {
+            return clientSecret;
+        }
+
+        public void setClientSecret(String clientSecret) {
+            this.clientSecret = clientSecret;
+        }
+
+        public String getOauthRedirect() {
+            return oauthRedirect;
+        }
+
+        public void setOauthRedirect(String oauthRedirect) {
+            this.oauthRedirect = oauthRedirect;
+        }
+    }
+
+    public static class Google {
+        private String clientId;
+        private String clientSecret;
+        private String oauthRedirect;
 
         public String getClientId() {
             return clientId;

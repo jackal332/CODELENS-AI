@@ -61,7 +61,7 @@ interface AuditLog {
 
       <!-- Scrollable Content Container -->
       <div class="content-container">
-
+        <div class="scrollable-content">
       <!-- Stats Row -->
       <div class="stats-row">
         <div class="stat-card">
@@ -118,26 +118,18 @@ interface AuditLog {
             </mat-select>
           </mat-form-field>
 
-          <button mat-stroked-button (click)="applyFilters()">
-            <mat-icon>filter_list</mat-icon>
-            Apply Filters
-          </button>
-        </div>
-
-        <div class="date-row">
-          <mat-form-field appearance="outline" class="date-field">
+          <mat-form-field appearance="outline" class="filter-field">
             <mat-label>From date</mat-label>
             <input matInput type="date" [(ngModel)]="filterDateFrom" (ngModelChange)="applyFilters()" />
           </mat-form-field>
 
-          <mat-form-field appearance="outline" class="date-field">
+          <mat-form-field appearance="outline" class="filter-field">
             <mat-label>To date</mat-label>
             <input matInput type="date" [(ngModel)]="filterDateTo" (ngModelChange)="applyFilters()" />
           </mat-form-field>
 
-          <button mat-button (click)="clearFilters()">
+          <button mat-stroked-button (click)="clearFilters()">
             <mat-icon>close</mat-icon>
-            Clear
           </button>
         </div>
       </div>
@@ -286,18 +278,36 @@ interface AuditLog {
       overflow: hidden;
     }
 
-    .audit-logs {
+    .page-wrapper {
       display: flex;
       flex-direction: column;
-      gap: 0;
-      flex: 1;
+      height: 100vh;
       overflow: hidden;
+    }
+
+    .banner-container {
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      z-index: 999;
+    }
+
+    .content-container {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
     }
 
     .scrollable-content {
       flex: 1;
-      overflow-y: auto;
-      padding: 0.5cm;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .audit-logs {
       display: flex;
       flex-direction: column;
       gap: 1.5rem;
@@ -344,28 +354,25 @@ interface AuditLog {
       display: flex;
       gap: 1rem;
       align-items: center;
-      flex-wrap: wrap;
-      margin-bottom: 1rem;
+      flex-wrap: nowrap;
+      width: 100%;
     }
 
     .filter-field {
       flex: 1;
-      min-width: 150px;
+      min-width: 120px;
     }
 
     .filter-field.grow {
-      flex: 2;
+      flex: 1.5;
     }
 
     .date-row {
-      display: flex;
-      gap: 1rem;
-      align-items: center;
+      display: none;
     }
 
     .date-field {
-      flex: 1;
-      max-width: 180px;
+      display: none;
     }
 
     /* Table */

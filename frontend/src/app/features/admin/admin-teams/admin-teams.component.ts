@@ -10,6 +10,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatDialog, MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ToastrService } from 'ngx-toastr';
+import { SecurityBannerComponent, BannerStat } from '../../../shared/components/security-banner/security-banner.component';
 import { TeamService } from '../../../core/services/team.service';
 import { Team } from '../../../core/models';
 
@@ -28,16 +29,24 @@ import { Team } from '../../../core/models';
     MatDialogModule,
     DatePipe,
     DecimalPipe,
+    SecurityBannerComponent,
   ],
   template: `
-    <div class="admin-teams">
-      <header class="head">
-        <div>
-          <h1>Teams</h1>
-          <p>Manage teams and their configurations for your organization.</p>
-        </div>
-      </header>
+    <div class="page-wrapper">
+      <!-- Banner -->
+      <div class="banner-container">
+        <app-security-banner
+          icon="groups"
+          title="Teams"
+          description="Manage teams and their configurations for your organization."
+          [stats]="bannerStats"
+          [onRefresh]="refresh"
+        ></app-security-banner>
+      </div>
 
+      <!-- Content -->
+      <div class="content-container">
+        <div class="admin-teams">
       <div class="panel">
         @if (loading) {
           <p class="muted">Loading teams…</p>
@@ -138,6 +147,7 @@ import { Team } from '../../../core/models';
             <tr mat-row *matRowDef="let row; columns: columns"></tr>
           </table>
         }
+        </div>
       </div>
     </div>
   `,
@@ -145,38 +155,40 @@ import { Team } from '../../../core/models';
     ::ng-deep .content {
       max-width: none !important;
       margin: 0 !important;
+      padding: 0 !important;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .page-wrapper {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .banner-container {
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      z-index: 999;
+    }
+
+    .content-container {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
     }
     
     .admin-teams {
       display: flex;
       flex-direction: column;
       gap: 1.2rem;
-      padding: 0.5cm;
-      width: 100%;
-    }
-    
-    .head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 1.5rem;
       padding: 1.5rem;
-      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-      border-radius: 12px;
-      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);
-    }
-    
-    .head h1 {
-      margin: 0 0 0.3rem;
-      font-size: 1.8rem;
-      color: #ffffff;
-      font-weight: 700;
-    }
-    
-    .head p {
-      margin: 0;
-      color: rgba(255, 255, 255, 0.9);
-      font-size: 0.9rem;
+      width: 100%;
     }
     
     .panel {
@@ -300,10 +312,20 @@ export class AdminTeamsComponent implements OnInit {
   teams: Team[] = [];
   loading = true;
   columns = ['name', 'teamLead', 'memberCount', 'repositoryCount', 'totalReviews', 'avgQualityScore', 'activeProjects', 'createdAt', 'actions'];
+  
+  bannerStats: BannerStat[] = [
+    { icon: 'groups', label: 'Team Collaboration' },
+    { icon: 'storage', label: 'Repositories' },
+    { icon: 'assessment', label: 'Reviews' }
+  ];
 
   ngOnInit(): void {
     this.loadTeams();
   }
+
+  refresh = (): void => {
+    this.ngOnInit();
+  };
 
   loadTeams(): void {
     this.teamService.list().subscribe({

@@ -1,91 +1,97 @@
 @if (loading) {
   <app-skeleton-loader />
 } @else if (repo) {
-  <section>
-    <header class="head">
-      <div>
-        <h1 i18n>Review configuration</h1>
-        <p class="muted">{{ repo.fullName }}</p>
-      </div>
-      <a mat-button [routerLink]="['/repositories', repo.id]" i18n>Back to repository</a>
-    </header>
+  <div class="page-wrapper">
+    <!-- Banner -->
+    <div class="banner-container">
+      <app-security-banner
+        icon="settings"
+        [title]="repo.fullName"
+        description="Configure quality gates, severity thresholds, and analysis tools"
+        [stats]="bannerStats"
+        [onRefresh]="refresh"
+      ></app-security-banner>
+    </div>
 
-    <form [formGroup]="form" (ngSubmit)="save()" class="form">
-      <div class="panel">
-        <h2 i18n>Severity thresholds</h2>
-        <div class="sliders">
-          <label i18n>Block below {{ form.controls.blockThreshold.value }}</label>
-          <mat-slider min="0" max="100" step="1" discrete>
-            <input matSliderThumb formControlName="blockThreshold" />
-          </mat-slider>
-          <label i18n>Pass at/above {{ form.controls.passThreshold.value }}</label>
-          <mat-slider min="0" max="100" step="1" discrete>
-            <input matSliderThumb formControlName="passThreshold" />
-          </mat-slider>
-        </div>
-        @if (form.hasError('thresholdOrder')) {
-          <p class="error" i18n>Block threshold must be lower than pass threshold.</p>
-        }
-        <div class="preview">
-          <label i18n>Sample score: {{ sampleScore }}</label>
-          <mat-slider min="0" max="100" step="1" discrete>
-            <input matSliderThumb [(ngModel)]="sampleScore" [ngModelOptions]="{standalone: true}" />
-          </mat-slider>
-          <app-gate-badge [gate]="previewGate" />
-        </div>
-      </div>
-
-      <div class="panel">
-        <h2 i18n>Blocking rules & tools</h2>
-        <mat-checkbox formControlName="blockOnCritical" i18n>
-          Block on any Critical finding regardless of score
-        </mat-checkbox>
-        <mat-slide-toggle formControlName="aiReviewEnabled" i18n>AI review enabled</mat-slide-toggle>
-        <div class="tools">
-          <mat-slide-toggle formControlName="eslint">ESLint</mat-slide-toggle>
-          <mat-slide-toggle formControlName="checkstyle">Checkstyle</mat-slide-toggle>
-          <mat-slide-toggle formControlName="spotbugs">SpotBugs</mat-slide-toggle>
-          <mat-slide-toggle formControlName="semgrep">Semgrep</mat-slide-toggle>
-        </div>
-      </div>
-
-      <div class="panel" formArrayName="excludedPaths">
-        <h2 i18n>Excluded paths (glob)</h2>
-        @for (ctrl of excludedPaths.controls; track $index; let i = $index) {
-          <div class="path-row">
-            <mat-form-field appearance="outline" class="full">
-              <mat-label i18n>Pattern</mat-label>
-              <input matInput [formControlName]="i" placeholder="**/vendor/**" />
-              @if (excludedPaths.at(i).hasError('invalidGlob')) {
-                <mat-error i18n>Invalid glob pattern</mat-error>
-              }
-            </mat-form-field>
-            <button mat-button type="button" (click)="removePath(i)" i18n>Remove</button>
+    <!-- Content -->
+    <div class="content-container">
+      <form [formGroup]="form" (ngSubmit)="save()" class="scrollable-content">
+        <div class="panel">
+          <h2 i18n>Severity thresholds</h2>
+          <div class="sliders">
+            <label i18n>Block below {{ form.controls.blockThreshold.value }}</label>
+            <mat-slider min="0" max="100" step="1" discrete>
+              <input matSliderThumb formControlName="blockThreshold" />
+            </mat-slider>
+            <label i18n>Pass at/above {{ form.controls.passThreshold.value }}</label>
+            <mat-slider min="0" max="100" step="1" discrete>
+              <input matSliderThumb formControlName="passThreshold" />
+            </mat-slider>
           </div>
-        }
-        <button mat-stroked-button type="button" (click)="addPath()" i18n>Add pattern</button>
-        <div class="matched">
-          <h3 i18n>Live matched sample files</h3>
-          @if (!matchedPreview.length) {
-            <p class="muted" i18n>No sample files match current patterns.</p>
-          } @else {
-            <ul>
-              @for (f of matchedPreview; track f) {
-                <li>{{ f }}</li>
-              }
-            </ul>
+          @if (form.hasError('thresholdOrder')) {
+            <p class="error" i18n>Block threshold must be lower than pass threshold.</p>
           }
+          <div class="preview">
+            <label i18n>Sample score: {{ sampleScore }}</label>
+            <mat-slider min="0" max="100" step="1" discrete>
+              <input matSliderThumb [(ngModel)]="sampleScore" [ngModelOptions]="{standalone: true}" />
+            </mat-slider>
+            <app-gate-badge [gate]="previewGate" />
+          </div>
         </div>
-      </div>
 
-      <div class="actions">
-        <button mat-stroked-button type="button" (click)="resetDefaults()" i18n>
-          Reset to platform defaults
-        </button>
-        <button mat-flat-button color="primary" type="submit" [disabled]="saving || form.invalid" i18n>
-          Save configuration
-        </button>
-      </div>
-    </form>
-  </section>
+        <div class="panel">
+          <h2 i18n>Blocking rules & tools</h2>
+          <mat-checkbox formControlName="blockOnCritical" i18n>
+            Block on any Critical finding regardless of score
+          </mat-checkbox>
+          <mat-slide-toggle formControlName="aiReviewEnabled" i18n>AI review enabled</mat-slide-toggle>
+          <div class="tools">
+            <mat-slide-toggle formControlName="eslint">ESLint</mat-slide-toggle>
+            <mat-slide-toggle formControlName="checkstyle">Checkstyle</mat-slide-toggle>
+            <mat-slide-toggle formControlName="spotbugs">SpotBugs</mat-slide-toggle>
+            <mat-slide-toggle formControlName="semgrep">Semgrep</mat-slide-toggle>
+          </div>
+        </div>
+
+        <div class="panel" formArrayName="excludedPaths">
+          <h2 i18n>Excluded paths (glob)</h2>
+          @for (ctrl of excludedPaths.controls; track $index; let i = $index) {
+            <div class="path-row">
+              <mat-form-field appearance="outline" class="full">
+                <mat-label i18n>Pattern</mat-label>
+                <input matInput [formControlName]="i" placeholder="**/vendor/**" />
+                @if (excludedPaths.at(i).hasError('invalidGlob')) {
+                  <mat-error i18n>Invalid glob pattern</mat-error>
+                }
+              </mat-form-field>
+              <button mat-button type="button" (click)="removePath(i)" i18n>Remove</button>
+            </div>
+          }
+          <button mat-stroked-button type="button" (click)="addPath()" i18n>Add pattern</button>
+          <div class="matched">
+            <h3 i18n>Live matched sample files</h3>
+            @if (!matchedPreview.length) {
+              <p class="muted" i18n>No sample files match current patterns.</p>
+            } @else {
+              <ul>
+                @for (f of matchedPreview; track f) {
+                  <li>{{ f }}</li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+
+        <div class="actions">
+          <button mat-stroked-button type="button" (click)="resetDefaults()" i18n>
+            Reset to platform defaults
+          </button>
+          <button mat-flat-button color="primary" type="submit" [disabled]="saving || form.invalid" i18n>
+            Save configuration
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 }

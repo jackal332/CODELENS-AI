@@ -60,10 +60,12 @@
             @if (repoForm.controls.fullName.invalid && repoForm.controls.fullName.touched) {
               <mat-error i18n>Use owner/repo format</mat-error>
             }
+            <mat-hint i18n>Example: john/my-project or organization/repo-name</mat-hint>
           </mat-form-field>
           <mat-form-field appearance="outline" class="full-width">
             <mat-label i18n>HTML URL (optional)</mat-label>
-            <input matInput formControlName="htmlUrl" />
+            <input matInput formControlName="htmlUrl" placeholder="https://github.com/acme/payments" />
+            <mat-hint i18n>Auto-filled if left blank</mat-hint>
           </mat-form-field>
         </div>
 

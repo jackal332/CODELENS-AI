@@ -1,87 +1,128 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { AuthService } from '../../../core/services/auth.service';
-import { ConnectivityService } from '../../../core/services/connectivity.service';
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    RouterLink,
-    MatCardModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatIconModule,
-    MatProgressSpinnerModule,
-  ],
+  imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './login.component.html',
-  styleUrl: './login.component.scss',
+  styleUrls: ['./login.component.css']
 })
 export class LoginComponent implements OnInit {
-  private readonly fb = inject(FormBuilder);
-  readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
-  readonly connectivity = inject(ConnectivityService);
-  readonly authLockout = this.auth.lockoutRemaining;
+  loginForm: FormGroup;
+  isLoading = false;
+  errorMessage = '';
 
-  loading = false;
-  error = '';
-  info = '';
-
-  readonly form = this.fb.nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(8)]],
-  });
-
-  ngOnInit(): void {
-    const reason = this.route.snapshot.queryParamMap.get('reason');
-    if (reason === 'session_expired') {
-      this.info = 'Your session expired. Please sign in again.';
-    }
-  }
-
-  submit(): void {
-    if (this.form.invalid || this.connectivity.offline()) {
-      this.form.markAllAsTouched();
-      return;
-    }
-    if (this.auth.lockoutRemaining() > 0) {
-      this.error = `Account locked. Retry in ${this.auth.lockoutRemaining()}s.`;
-      return;
-    }
-    this.loading = true;
-    this.error = '';
-    const { email, password } = this.form.getRawValue();
-    this.auth.login(email, password).subscribe({
-      next: () => {
-        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/dashboard';
-        void this.router.navigateByUrl(returnUrl);
-      },
-      error: (err) => {
-        this.loading = false;
-        if (this.auth.lockoutRemaining() > 0) {
-          this.error = `Too many failed attempts. Retry in ${this.auth.lockoutRemaining()}s.`;
-        } else {
-          this.error = err?.error?.message || 'Invalid email or password.';
-        }
-      },
-      complete: () => {
-        this.loading = false;
-      },
+  constructor(
+    private formBuilder: FormBuilder,
+    private authService: AuthService,
+    private router: Router
+  ) {
+    this.loginForm = this.formBuilder.group({
+      email: ['', [Validators.required, Validators.email]],
+      password: ['', [Validators.required, Validators.minLength(6)]]
     });
   }
 
-  sso(provider: 'github' | 'gitlab'): void {
-    window.location.href = this.auth.oauthLoginUrl(provider);
+  ngOnInit(): void {
+    // Check if user is already logged in
+    if (this.authService.isAuthenticated()) {
+      this.router.navigate(['/dashboard']);
+    }
+  }
+
+  /**
+   * Email/Password login
+   */
+  onSubmit(): void {
+    if (this.loginForm.invalid) {
+      return;
+    }
+
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    const { email, password } = this.loginForm.value;
+
+    this.authService.login(email, password).subscribe({
+      next: (response) => {
+        this.isLoading = false;
+        // Store tokens and redirect
+        localStorage.setItem('access_token', response.accessToken);
+        localStorage.setItem('refresh_token', response.refreshToken);
+        this.router.navigate(['/dashboard']);
+      },
+      error: (error) => {
+        this.isLoading = false;
+        this.errorMessage = error.error?.message || 'Login failed. Please try again.';
+        console.error('Login error:', error);
+      }
+    });
+  }
+
+  /**
+   * GitHub OAuth login
+   */
+  loginWithGithub(): void {
+    this.initiateOAuthLogin('github');
+  }
+
+  /**
+   * GitLab OAuth login
+   */
+  loginWithGitlab(): void {
+    this.initiateOAuthLogin('gitlab');
+  }
+
+  /**
+   * Google OAuth login
+   */
+  loginWithGoogle(): void {
+    this.initiateOAuthLogin('google');
+  }
+
+  /**
+   * Generic OAuth login flow
+   */
+  private initiateOAuthLogin(provider: string): void {
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    this.authService.getOAuthLoginUrl(provider).subscribe({
+      next: (response) => {
+        // Redirect to OAuth provider
+        window.location.href = response.redirectUrl;
+      },
+      error: (error) => {
+        this.isLoading = false;
+        this.errorMessage = `Failed to initiate ${provider} login. Please try again.`;
+        console.error(`${provider} OAuth error:`, error);
+      }
+    });
+  }
+
+  /**
+   * Check if a form field is invalid and touched
+   */
+  isFieldInvalid(fieldName: string): boolean {
+    const field = this.loginForm.get(fieldName);
+    return !!(field && field.invalid && (field.dirty || field.touched));
+  }
+
+  /**
+   * Navigate to forgot password page
+   */
+  goToForgotPassword(): void {
+    this.router.navigate(['/auth/forgot-password']);
+  }
+
+  /**
+   * Navigate to registration page
+   */
+  goToRegister(): void {
+    this.router.navigate(['/auth/register']);
   }
 }
