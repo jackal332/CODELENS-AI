@@ -27,7 +27,7 @@ export const routes: Routes = [
     path: 'login/oauth/callback',
     loadComponent: () =>
       import('./features/auth/oauth-callback/oauth-callback.component').then(
-        (m) => m.OauthCallbackComponent
+        (m) => m.OAuthCallbackComponent
       ),
   },
   {
