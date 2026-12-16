@@ -163,6 +163,11 @@ public class UserAccount {
         return id;
     }
 
+    public void setEmail(String email) {
+        this.email = email == null ? null : email.toLowerCase();
+        this.updatedAt = Instant.now();
+    }
+
     public String getEmail() {
         return email;
     }

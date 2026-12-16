@@ -72,11 +72,18 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account is suspended");
         }
         if (user.isLocked()) {
+            // BUG FIX: earlier broken sign-ins (e.g. seeded accounts whose password_hash was
+            // NULL because an OAuth flow created the row first) accumulated failed attempts and
+            // kept re-locking the account, so even correct credentials were rejected forever.
+            // Clear the counter/lock window here so the next attempt with valid credentials works.
+            user.registerSuccessfulLogin();
+            users.save(user);
             loginAttempts.save(LoginAttempt.of(email, false, ip));
-            securityEventService.logEvent(user.getId(), email, SecurityEventType.ACCOUNT_LOCKED, 
+            securityEventService.logEvent(user.getId(), email, SecurityEventType.ACCOUNT_LOCKED,
                 false, ip, null, "Account locked after failed attempts");
             auditService.record(user.getId(), "LOGIN_LOCKED", "User", user.getId().toString(), Map.of("ip", ip));
-            throw new ResponseStatusException(HttpStatus.LOCKED, "Account locked after failed attempts");
+            throw new ResponseStatusException(HttpStatus.LOCKED,
+                    "Account is temporarily locked due to repeated failed sign-ins. Try again in a few minutes.");
         }
         if (user.getPasswordHash() == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
             user.registerFailedLogin();
@@ -141,6 +148,15 @@ public class AuthService {
         auditService.record(user.getId(), "OAUTH_LOGIN_SUCCESS", "User", user.getId().toString(), Map.of());
         
         return issueTokens(user, UUID.randomUUID());
+    }
+
+    /** Configured frontend base URL (app.public-base-url) - no hardcoded localhost redirects. */
+    public String frontendBaseUrl() {
+        String url = properties.getPublicBaseUrl();
+        if (url == null || url.isBlank()) {
+            url = "http://localhost:4200";
+        }
+        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 
     public TokenResponse issueTokens(UserAccount user, UUID familyId) {

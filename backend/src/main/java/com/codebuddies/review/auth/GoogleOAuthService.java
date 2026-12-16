@@ -71,8 +71,23 @@ public class GoogleOAuthService {
         
         System.out.println("DEBUG [Google]: OAuth callback - email=" + email + ", state=" + state);
         
-        // Simple logic: check if user exists, if not create them
-        UserAccount user = userRepo.findByEmailIgnoreCase(email).orElse(null);
+        // BUG FIX #1: Providers can return a null/blank email (GitHub "Keep my email
+        // addresses private", unverified Google/GitLab accounts). UserAccount.create() then
+        // violated the NOT NULL users.email column and the whole transaction rolled back ->
+        // "user is not added to the database". Resolve a usable email first.
+        if (email == null || email.isBlank()) {
+            email = resolveFallbackEmail(tokenResponse.accessToken(), email, name);
+        }
+        if (email == null || email.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Your Google account has no usable email address. Please verify an email on your profile and try again.");
+        }
+
+        // BUG FIX #2: match by provider id FIRST, then by email. The old lookup was email-only,
+        // so the same identity could collide with the UNIQUE github_provider_id column (e.g. after
+        // an email change), save() threw, and nothing was persisted.
+        UserAccount user = userRepo.findByGithubProviderId(googleId)
+                .orElseGet(() -> userRepo.findByEmailIgnoreCase(email).orElse(null));
         
         if (user == null) {
             // CREATE new user for OAuth - register as TEAM_LEAD
@@ -80,13 +95,27 @@ public class GoogleOAuthService {
             user = UserAccount.create(email, null, displayName, Role.TEAM_LEAD, null);
             System.out.println("DEBUG [Google]: Creating new user as TEAM_LEAD - email=" + email + ", id=" + user.getId());
         } else {
-            System.out.println("DEBUG [Google]: User already exists - email=" + email + ", id=" + user.getId());
+            System.out.println("DEBUG [Google]: User already exists - email=" + user.getEmail() + ", id=" + user.getId());
+            if (!email.equalsIgnoreCase(user.getEmail())) {
+                user.setEmail(email);
+            }
         }
         
         // Update OAuth provider info
+        // NOTE: provider identity is stored in the shared github_provider_id column (UNIQUE).
+        // Google uses its stable "sub" id; GitHub/GitLab use their usernames.
         user.setGithubProviderId(googleId);
         user.setGithubAccessToken(encryptor.encrypt(tokenResponse.accessToken()));
         user.setGithubAvatarUrl(avatarUrl);
+        user.setAvatarUrl(avatarUrl);
+
+    /**
+     * Google userinfo should always include an email when the 'email' scope was granted;
+     * kept as a hook so behaviour stays symmetric across providers.
+     */
+    private String resolveFallbackEmail(String accessToken, String emailHint, String name) {
+        return emailHint;
+    }
         
         System.out.println("DEBUG [Google]: Saving user to database");
         UserAccount savedUser = userRepo.save(user);

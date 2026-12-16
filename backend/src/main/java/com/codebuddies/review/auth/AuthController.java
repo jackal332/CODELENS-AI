@@ -134,10 +134,9 @@ public class AuthController {
             }
             
             System.out.println("DEBUG: OAuth callback successful for provider: " + provider + ", email: " + userEmail);
-            System.out.println("DEBUG: User should now exist in database");
-            
-            // Small delay to ensure transaction is committed
-            Thread.sleep(100);
+            // BUG FIX: the provider service already committed the user in its own
+            // transaction; loginWithOAuth() below runs in a fresh transaction and sees it
+            // immediately. The old Thread.sleep(100) "delay" hack was pointless.
             
             // Auto-login the user via OAuth
             System.out.println("DEBUG: Auto-logging in user: " + userEmail);
@@ -152,7 +151,7 @@ public class AuthController {
             System.out.println("DEBUG: Generated JWT tokens for user: " + userEmail);
             
             // Redirect to oauth-success page with tokens
-            String redirectUrl = "http://localhost:4200/oauth-success?accessToken=" + encodedAccessToken + 
+            String redirectUrl = authService.frontendBaseUrl() + "/oauth-success?accessToken=" + encodedAccessToken + 
                                 "&refreshToken=" + encodedRefreshToken + "&provider=" + provider;
             System.out.println("DEBUG: Redirecting to oauth-success");
             return new RedirectView(redirectUrl);
@@ -160,7 +159,7 @@ public class AuthController {
             System.err.println("DEBUG: OAuth callback failed: " + ex.getMessage());
             ex.printStackTrace();
             String errorMessage = java.net.URLEncoder.encode(ex.getMessage(), java.nio.charset.StandardCharsets.UTF_8);
-            return new RedirectView("http://localhost:4200/login?error=" + errorMessage);
+            return new RedirectView(authService.frontendBaseUrl() + "/login?error=" + errorMessage);
         }
     }
 
