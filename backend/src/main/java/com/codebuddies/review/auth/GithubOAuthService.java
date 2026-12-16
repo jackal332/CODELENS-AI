@@ -112,10 +112,27 @@ public class GithubOAuthService {
         user.setGithubAvatarUrl(avatarUrl);
         user.setAvatarUrl(avatarUrl);
 
+        System.out.println("DEBUG [GitHub]: Saving user to database");
+        UserAccount savedUser = userRepo.saveAndFlush(user);
+        System.out.println("DEBUG [GitHub]: User saved successfully - id=" + savedUser.getId() + ", email=" + savedUser.getEmail());
+
+        // Verify user was actually saved by querying
+        UserAccount verifyUser = userRepo.findByEmailIgnoreCase(githubEmail).orElse(null);
+        if (verifyUser == null) {
+            System.err.println("ERROR [GitHub]: User not found after save! Email=" + githubEmail);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to save user to database");
+        }
+        System.out.println("DEBUG [GitHub]: User verified in database - id=" + verifyUser.getId() + ", role=" + verifyUser.getRole());
+
+        return verifyUser;  // Return the verified user object
+    }
+
+
+
     /**
      * Fallback when GitHub hides the primary email: use a verified email from
      * /user/emails, otherwise synthesise the stable privacy-masked
-     * <id>+<login>@users.noreply.github.com address.
+     * {@code <id>+<login>@users.noreply.github.com} address.
      */
     @SuppressWarnings("unchecked")
     private String resolveFallbackEmail(String accessToken, String login, String id) {
@@ -146,22 +163,6 @@ public class GithubOAuthService {
         }
         return null;
     }
-        
-        System.out.println("DEBUG [GitHub]: Saving user to database");
-        UserAccount savedUser = userRepo.save(user);
-        System.out.println("DEBUG [GitHub]: User saved successfully - id=" + savedUser.getId() + ", email=" + savedUser.getEmail());
-        
-        // Verify user was actually saved by querying
-        UserAccount verifyUser = userRepo.findByEmailIgnoreCase(githubEmail).orElse(null);
-        if (verifyUser == null) {
-            System.err.println("ERROR [GitHub]: User not found after save! Email=" + githubEmail);
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to save user to database");
-        }
-        System.out.println("DEBUG [GitHub]: User verified in database - id=" + verifyUser.getId() + ", role=" + verifyUser.getRole());
-        
-        return verifyUser;  // Return the verified user object
-    }
-
     private TokenResponse exchangeCodeForToken(String code) {
         try {
             Map<String, String> request = Map.of(
