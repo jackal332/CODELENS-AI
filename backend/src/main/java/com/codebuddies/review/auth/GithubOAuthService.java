@@ -77,21 +77,75 @@ public class GithubOAuthService {
         
         System.out.println("DEBUG [GitHub]: User email from GitHub=" + githubEmail + ", login=" + githubLogin);
         
-        // Simple logic: check if user exists, if not create them
-        UserAccount user = userRepo.findByEmailIgnoreCase(githubEmail).orElse(null);
+        // BUG FIX #1: Providers can return a null/blank email (GitHub "Keep my email
+        // addresses private", unverified Google/GitLab accounts). UserAccount.create() then
+        // violated the NOT NULL users.email column and the whole transaction rolled back ->
+        // "user is not added to the database". Resolve a usable email first.
+        if (githubEmail == null || githubEmail.isBlank()) {
+            githubEmail = resolveFallbackEmail(tokenResponse.accessToken(), githubLogin, String.valueOf(userInfo.get("id")));
+        }
+        if (githubEmail == null || githubEmail.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Your GitHub account has no usable email address. Please verify an email on your profile and try again.");
+        }
+
+        // BUG FIX #2: match by provider id FIRST, then by email. The old lookup was email-only,
+        // so the same identity could collide with the UNIQUE github_provider_id column (e.g. after
+        // an email change), save() threw, and nothing was persisted.
+        UserAccount user = userRepo.findByGithubProviderId(githubLogin)
+                .orElseGet(() -> userRepo.findByEmailIgnoreCase(githubEmail).orElse(null));
         
         if (user == null) {
             // CREATE new user for OAuth - register as TEAM_LEAD
             user = UserAccount.create(githubEmail, null, githubLogin, Role.TEAM_LEAD, null);
             System.out.println("DEBUG [GitHub]: Creating new user as TEAM_LEAD - email=" + githubEmail + ", id=" + user.getId());
         } else {
-            System.out.println("DEBUG [GitHub]: User already exists - email=" + githubEmail + ", id=" + user.getId());
+            System.out.println("DEBUG [GitHub]: User already exists - email=" + user.getEmail() + ", id=" + user.getId());
+            if (!githubEmail.equalsIgnoreCase(user.getEmail())) {
+                user.setEmail(githubEmail);
+            }
         }
         
         // Update OAuth provider info
         user.setGithubProviderId(githubLogin);
         user.setGithubAccessToken(encryptor.encrypt(tokenResponse.accessToken()));
         user.setGithubAvatarUrl(avatarUrl);
+        user.setAvatarUrl(avatarUrl);
+
+    /**
+     * Fallback when GitHub hides the primary email: use a verified email from
+     * /user/emails, otherwise synthesise the stable privacy-masked
+     * <id>+<login>@users.noreply.github.com address.
+     */
+    @SuppressWarnings("unchecked")
+    private String resolveFallbackEmail(String accessToken, String login, String id) {
+        try {
+            java.util.List<Map<String, Object>> emails = restClient.get()
+                    .uri("https://api.github.com/user/emails")
+                    .header("Authorization", "Bearer " + accessToken)
+                    .header("Accept", "application/vnd.github.v3+json")
+                    .retrieve()
+                    .body(java.util.List.class);
+            if (emails != null) {
+                String fallback = null;
+                for (Map<String, Object> e : emails) {
+                    String addr = (String) e.get("email");
+                    if (addr == null) continue;
+                    if (Boolean.TRUE.equals(e.get("primary")) && Boolean.TRUE.equals(e.get("verified"))) {
+                        return addr;
+                    }
+                    if (fallback == null && Boolean.TRUE.equals(e.get("verified"))) fallback = addr;
+                }
+                if (fallback != null) return fallback;
+            }
+        } catch (Exception ignored) {
+            // fall through to the noreply address
+        }
+        if (login != null && id != null && !"null".equals(id)) {
+            return id + "+" + login + "@users.noreply.github.com";
+        }
+        return null;
+    }
         
         System.out.println("DEBUG [GitHub]: Saving user to database");
         UserAccount savedUser = userRepo.save(user);

@@ -71,8 +71,23 @@ public class GitlabOAuthService {
         
         System.out.println("DEBUG [GitLab]: User email from GitLab=" + gitlabEmail + ", login=" + gitlabLogin);
         
-        // Simple logic: check if user exists, if not create them
-        UserAccount user = userRepo.findByEmailIgnoreCase(gitlabEmail).orElse(null);
+        // BUG FIX #1: Providers can return a null/blank email (GitHub "Keep my email
+        // addresses private", unverified Google/GitLab accounts). UserAccount.create() then
+        // violated the NOT NULL users.email column and the whole transaction rolled back ->
+        // "user is not added to the database". Resolve a usable email first.
+        if (gitlabEmail == null || gitlabEmail.isBlank()) {
+            gitlabEmail = resolveFallbackEmail(tokenResponse.accessToken(), gitlabLogin, name);
+        }
+        if (gitlabEmail == null || gitlabEmail.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Your GitLab account has no usable email address. Please verify an email on your profile and try again.");
+        }
+
+        // BUG FIX #2: match by provider id FIRST, then by email. The old lookup was email-only,
+        // so the same identity could collide with the UNIQUE github_provider_id column (e.g. after
+        // an email change), save() threw, and nothing was persisted.
+        UserAccount user = userRepo.findByGithubProviderId(gitlabLogin)
+                .orElseGet(() -> userRepo.findByEmailIgnoreCase(gitlabEmail).orElse(null));
         
         if (user == null) {
             // CREATE new user for OAuth - register as TEAM_LEAD
@@ -80,13 +95,41 @@ public class GitlabOAuthService {
             user = UserAccount.create(gitlabEmail, null, displayName, Role.TEAM_LEAD, null);
             System.out.println("DEBUG [GitLab]: Creating new user as TEAM_LEAD - email=" + gitlabEmail + ", id=" + user.getId());
         } else {
-            System.out.println("DEBUG [GitLab]: User already exists - email=" + gitlabEmail + ", id=" + user.getId());
+            System.out.println("DEBUG [GitLab]: User already exists - email=" + user.getEmail() + ", id=" + user.getId());
+            if (!gitlabEmail.equalsIgnoreCase(user.getEmail())) {
+                user.setEmail(gitlabEmail);
+            }
         }
         
         // Update OAuth provider info
         user.setGithubProviderId(gitlabLogin);
         user.setGithubAccessToken(encryptor.encrypt(tokenResponse.accessToken()));
         user.setGithubAvatarUrl(avatarUrl);
+        user.setAvatarUrl(avatarUrl);
+
+    /**
+     * GitLab can hide the primary email on unverified/private profiles. Ask the API for it;
+     * there is no safe synthetic address, so we may still return null (caller errors clearly).
+     */
+    @SuppressWarnings("unchecked")
+    private String resolveFallbackEmail(String accessToken, String login, String name) {
+        try {
+            Map<String, Object> latest = fetchUserInfo(accessToken);
+            String e = (String) latest.get("email");
+            if (e != null && !e.isBlank()) return e;
+            java.util.List<Map<String, Object>> emails = restClient.get()
+                    .uri("https://gitlab.com/api/v4/user/emails")
+                    .header("Authorization", "Bearer " + accessToken)
+                    .retrieve()
+                    .body(java.util.List.class);
+            if (emails != null && !emails.isEmpty()) {
+                Object first = emails.get(0).get("email");
+                if (first != null) return first.toString();
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
         
         System.out.println("DEBUG [GitLab]: Saving user to database");
         UserAccount savedUser = userRepo.save(user);
