@@ -107,6 +107,24 @@ public class GitlabOAuthService {
         user.setGithubAvatarUrl(avatarUrl);
         user.setAvatarUrl(avatarUrl);
 
+        
+        System.out.println("DEBUG [GitLab]: Saving user to database");
+        UserAccount savedUser = userRepo.save(user);
+        System.out.println("DEBUG [GitLab]: User saved successfully - id=" + savedUser.getId() + ", email=" + savedUser.getEmail());
+        
+        // Verify user was actually saved by querying
+        UserAccount verifyUser = userRepo.findByEmailIgnoreCase(gitlabEmail).orElse(null);
+        if (verifyUser == null) {
+            System.err.println("ERROR [GitLab]: User not found after save! Email=" + gitlabEmail);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to save user to database");
+        }
+        System.out.println("DEBUG [GitLab]: User verified in database - id=" + verifyUser.getId() + ", role=" + verifyUser.getRole());
+        
+        return verifyUser;  // Return the verified user object
+    }
+
+
+
     /**
      * GitLab can hide the primary email on unverified/private profiles. Ask the API for it;
      * there is no safe synthetic address, so we may still return null (caller errors clearly).
@@ -130,22 +148,6 @@ public class GitlabOAuthService {
         }
         return null;
     }
-        
-        System.out.println("DEBUG [GitLab]: Saving user to database");
-        UserAccount savedUser = userRepo.save(user);
-        System.out.println("DEBUG [GitLab]: User saved successfully - id=" + savedUser.getId() + ", email=" + savedUser.getEmail());
-        
-        // Verify user was actually saved by querying
-        UserAccount verifyUser = userRepo.findByEmailIgnoreCase(gitlabEmail).orElse(null);
-        if (verifyUser == null) {
-            System.err.println("ERROR [GitLab]: User not found after save! Email=" + gitlabEmail);
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to save user to database");
-        }
-        System.out.println("DEBUG [GitLab]: User verified in database - id=" + verifyUser.getId() + ", role=" + verifyUser.getRole());
-        
-        return verifyUser;  // Return the verified user object
-    }
-
     private TokenResponse exchangeCodeForToken(String code) {
         try {
             Map<String, String> request = Map.of(

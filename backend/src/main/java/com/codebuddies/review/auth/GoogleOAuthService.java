@@ -109,13 +109,6 @@ public class GoogleOAuthService {
         user.setGithubAvatarUrl(avatarUrl);
         user.setAvatarUrl(avatarUrl);
 
-    /**
-     * Google userinfo should always include an email when the 'email' scope was granted;
-     * kept as a hook so behaviour stays symmetric across providers.
-     */
-    private String resolveFallbackEmail(String accessToken, String emailHint, String name) {
-        return emailHint;
-    }
         
         System.out.println("DEBUG [Google]: Saving user to database");
         UserAccount savedUser = userRepo.save(user);
@@ -132,6 +125,15 @@ public class GoogleOAuthService {
         return verifyUser;  // Return the verified user object
     }
 
+
+
+    /**
+     * Google userinfo should always include an email when the 'email' scope was granted;
+     * kept as a hook so behaviour stays symmetric across providers.
+     */
+    private String resolveFallbackEmail(String accessToken, String emailHint, String name) {
+        return emailHint;
+    }
     private TokenResponse exchangeCodeForToken(String code) {
         try {
             Map<String, String> request = Map.of(
