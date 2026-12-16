@@ -6,12 +6,11 @@ import { tap, catchError } from 'rxjs/operators';
 export interface AuthResponse {
   accessToken: string;
   refreshToken: string;
-  user: {
-    id: string;
-    email: string;
-    displayName: string;
-    role: string;
-  };
+  tokenType: string;
+  expiresIn: number;
+  email: string;
+  role: string;
+  displayName: string;
 }
 
 export interface OAuthResponse {
@@ -41,7 +40,11 @@ export class AuthService {
       tap(response => {
         localStorage.setItem('access_token', response.accessToken);
         localStorage.setItem('refresh_token', response.refreshToken);
-        this.currentUserSubject.next(response.user);
+        this.currentUserSubject.next({
+          email: response.email,
+          displayName: response.displayName,
+          role: response.role
+        });
       }),
       catchError(error => this.handleError(error))
     );
@@ -69,7 +72,11 @@ export class AuthService {
       tap(response => {
         localStorage.setItem('access_token', response.accessToken);
         localStorage.setItem('refresh_token', response.refreshToken);
-        this.currentUserSubject.next(response.user);
+        this.currentUserSubject.next({
+          email: response.email,
+          displayName: response.displayName,
+          role: response.role
+        });
       }),
       catchError(error => this.handleError(error))
     );
@@ -88,7 +95,11 @@ export class AuthService {
       tap(response => {
         localStorage.setItem('access_token', response.accessToken);
         localStorage.setItem('refresh_token', response.refreshToken);
-        this.currentUserSubject.next(response.user);
+        this.currentUserSubject.next({
+          email: response.email,
+          displayName: response.displayName,
+          role: response.role
+        });
       }),
       catchError(error => this.handleError(error))
     );
@@ -149,6 +160,37 @@ export class AuthService {
       token,
       password
     }).pipe(
+      catchError(error => this.handleError(error))
+    );
+  }
+
+  /**
+   * Get invitation details (team name, role, invited by, etc.)
+   */
+  getInvitationDetails(token: string): Observable<any> {
+    return this.http.get(`${this.apiUrl}/invitations/${token}`).pipe(
+      catchError(error => this.handleError(error))
+    );
+  }
+
+  /**
+   * Accept team invitation with email/password
+   */
+  acceptInvitation(token: string, displayName: string, password: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/accept-invitation`, {
+      token,
+      displayName,
+      password
+    }).pipe(
+      tap(response => {
+        localStorage.setItem('access_token', response.accessToken);
+        localStorage.setItem('refresh_token', response.refreshToken);
+        this.currentUserSubject.next({
+          email: response.email,
+          displayName: response.displayName,
+          role: response.role
+        });
+      }),
       catchError(error => this.handleError(error))
     );
   }

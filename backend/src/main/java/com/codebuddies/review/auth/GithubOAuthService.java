@@ -4,11 +4,13 @@ import com.codebuddies.review.config.AppProperties;
 import com.codebuddies.review.domain.Role;
 import com.codebuddies.review.domain.Team;
 import com.codebuddies.review.domain.UserAccount;
+import com.codebuddies.review.domain.UserStatus;
 import com.codebuddies.review.repo.TeamRepository;
 import com.codebuddies.review.repo.UserAccountRepository;
 import com.codebuddies.review.security.AesGcmEncryptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -60,8 +62,9 @@ public class GithubOAuthService {
                 .toUriString();
     }
 
-    public void handleCallback(String code, String state, String ipAddress, String currentUserId) {
-        CallbackIntent intent = CallbackIntent.parse(state, encryptor);
+    @Transactional
+    public UserAccount handleCallback(String code, String state, String ipAddress, String currentUserId) {
+        System.out.println("DEBUG [GitHub]: OAuth callback - state=" + state);
         
         // Exchange code for access token
         TokenResponse tokenResponse = exchangeCodeForToken(code);
@@ -69,31 +72,40 @@ public class GithubOAuthService {
         // Get GitHub user info
         Map<String, Object> userInfo = fetchUserInfo(tokenResponse.accessToken());
         String githubLogin = (String) userInfo.get("login");
+        String githubEmail = (String) userInfo.get("email");
         String avatarUrl = (String) userInfo.get("avatar_url");
         
-        if ("login".equals(intent.grant())) {
-            // For login intent, use the userId from state or from currentUserId
-            UUID userId = intent.userId() != null ? intent.userId() : 
-                         (currentUserId != null ? UUID.fromString(currentUserId) : null);
-            
-            if (userId == null) {
-                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User must be authenticated to connect GitHub");
-            }
-            UserAccount user = userRepo.findById(userId)
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
-            user.setGithubProviderId(githubLogin);
-            user.setGithubAccessToken(encryptor.encrypt(tokenResponse.accessToken()));
-            user.setGithubAvatarUrl(avatarUrl);
-            userRepo.save(user);
-        } else if ("authorize".equals(intent.grant())) {
-            // Link GitHub token to repository authorization
-            UserAccount user = userRepo.findById(intent.userId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
-            user.setGithubProviderId(githubLogin);
-            user.setGithubAccessToken(encryptor.encrypt(tokenResponse.accessToken()));
-            user.setGithubAvatarUrl(avatarUrl);
-            userRepo.save(user);
+        System.out.println("DEBUG [GitHub]: User email from GitHub=" + githubEmail + ", login=" + githubLogin);
+        
+        // Simple logic: check if user exists, if not create them
+        UserAccount user = userRepo.findByEmailIgnoreCase(githubEmail).orElse(null);
+        
+        if (user == null) {
+            // CREATE new user for OAuth - register as TEAM_LEAD
+            user = UserAccount.create(githubEmail, null, githubLogin, Role.TEAM_LEAD, null);
+            System.out.println("DEBUG [GitHub]: Creating new user as TEAM_LEAD - email=" + githubEmail + ", id=" + user.getId());
+        } else {
+            System.out.println("DEBUG [GitHub]: User already exists - email=" + githubEmail + ", id=" + user.getId());
         }
+        
+        // Update OAuth provider info
+        user.setGithubProviderId(githubLogin);
+        user.setGithubAccessToken(encryptor.encrypt(tokenResponse.accessToken()));
+        user.setGithubAvatarUrl(avatarUrl);
+        
+        System.out.println("DEBUG [GitHub]: Saving user to database");
+        UserAccount savedUser = userRepo.save(user);
+        System.out.println("DEBUG [GitHub]: User saved successfully - id=" + savedUser.getId() + ", email=" + savedUser.getEmail());
+        
+        // Verify user was actually saved by querying
+        UserAccount verifyUser = userRepo.findByEmailIgnoreCase(githubEmail).orElse(null);
+        if (verifyUser == null) {
+            System.err.println("ERROR [GitHub]: User not found after save! Email=" + githubEmail);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to save user to database");
+        }
+        System.out.println("DEBUG [GitHub]: User verified in database - id=" + verifyUser.getId() + ", role=" + verifyUser.getRole());
+        
+        return verifyUser;  // Return the verified user object
     }
 
     private TokenResponse exchangeCodeForToken(String code) {
@@ -143,7 +155,17 @@ public class GithubOAuthService {
             if (state.startsWith("login|")) {
                 // Format: "login|<userId>"
                 String userId = state.substring("login|".length());
-                return new CallbackIntent("login", UUID.fromString(userId), null);
+                try {
+                    return new CallbackIntent("login", UUID.fromString(userId), null);
+                } catch (IllegalArgumentException e) {
+                    // If not a UUID, it's just a signup flow
+                    return new CallbackIntent("signup", UUID.randomUUID(), null);
+                }
+            }
+            if (state.startsWith("signup|")) {
+                // Format: "signup|<sessionId>"
+                String sessionId = state.substring("signup|".length());
+                return new CallbackIntent("signup", UUID.fromString(sessionId), null);
             }
             if ("login".equals(state)) {
                 return new CallbackIntent("login", null, null);

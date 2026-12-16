@@ -83,29 +83,16 @@ public class AuthController {
 
     @GetMapping("/oauth/{provider}/login")
     public Map<String, String> oauthLogin(@PathVariable String provider,
-                                   @RequestParam(required = false) String userId,
                                    @AuthenticationPrincipal AuthPrincipal principal) {
-        // Try to get user ID from either principal (if JWT is sent) or from query param
-        UUID actualUserId = null;
-        if (principal != null) {
-            actualUserId = principal.userId();
-            System.out.println("DEBUG: OAuth login - user authenticated via JWT: " + actualUserId);
-        } else if (userId != null && !userId.isBlank()) {
-            try {
-                actualUserId = UUID.fromString(userId);
-                System.out.println("DEBUG: OAuth login - user ID from query param: " + actualUserId);
-            } catch (IllegalArgumentException e) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid user ID");
-            }
-        }
+        // This endpoint handles OAuth for both signup and login
+        // If authenticated → connecting provider to existing account
+        // If not authenticated → will auto-create new account on callback
         
-        if (actualUserId == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User must be authenticated to connect social account");
-        }
+        System.out.println("DEBUG: OAuth initiated for provider: " + provider + 
+                         ", authenticated=" + (principal != null));
         
-        // Embed the user ID in the state parameter so it's available on callback
-        String state = "login|" + actualUserId;
-        System.out.println("DEBUG: OAuth login initiated for provider: " + provider + ", user: " + actualUserId);
+        // Generate state parameter (not used for user identification anymore, just for CSRF protection)
+        String state = UUID.randomUUID().toString();
         
         String redirectUrl = switch (provider.toLowerCase()) {
             case "github" -> githubOAuthService.loginRedirectUrl(state);
@@ -121,7 +108,10 @@ public class AuthController {
     public RedirectView oauthAuthorize(@PathVariable String provider,
                                        @RequestParam String repo,
                                        @AuthenticationPrincipal AuthPrincipal principal) {
-        requireGithub(provider);
+        // Currently only GitHub supports repo authorization
+        if (!"github".equalsIgnoreCase(provider)) {
+            throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "Repository authorization only supported for GitHub");
+        }
         return new RedirectView(githubOAuthService.repoAuthorizeRedirectUrl(principal.userId(), repo));
     }
 
@@ -134,20 +124,43 @@ public class AuthController {
         try {
             System.out.println("DEBUG: OAuth callback received for provider: " + provider + ", state: " + state);
             
+            String userEmail = null;
             switch (provider.toLowerCase()) {
-                case "github" -> githubOAuthService.handleCallback(code, state, request.getRemoteAddr(), 
-                                                                   principal != null ? principal.userId().toString() : null);
-                case "gitlab" -> gitlabOAuthService.handleCallback(code, state, request.getRemoteAddr());
-                case "google" -> googleOAuthService.handleCallback(code, state, request.getRemoteAddr());
+                case "github" -> userEmail = githubOAuthService.handleCallback(code, state, request.getRemoteAddr(), 
+                                                                   principal != null ? principal.userId().toString() : null).getEmail();
+                case "gitlab" -> userEmail = gitlabOAuthService.handleCallback(code, state, request.getRemoteAddr()).getEmail();
+                case "google" -> userEmail = googleOAuthService.handleCallback(code, state, request.getRemoteAddr()).getEmail();
                 default -> throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "Provider not supported");
             }
             
-            System.out.println("DEBUG: OAuth callback successful for provider: " + provider);
-            return new RedirectView("http://localhost:4200/profile/connected-accounts?provider=" + provider + "&status=success");
+            System.out.println("DEBUG: OAuth callback successful for provider: " + provider + ", email: " + userEmail);
+            System.out.println("DEBUG: User should now exist in database");
+            
+            // Small delay to ensure transaction is committed
+            Thread.sleep(100);
+            
+            // Auto-login the user via OAuth
+            System.out.println("DEBUG: Auto-logging in user: " + userEmail);
+            AuthService.TokenResponse tokens = authService.loginWithOAuth(userEmail);
+            String accessToken = tokens.accessToken();
+            String refreshToken = tokens.refreshToken();
+            
+            // URL encode the tokens to avoid issues with special characters
+            String encodedAccessToken = java.net.URLEncoder.encode(accessToken, java.nio.charset.StandardCharsets.UTF_8);
+            String encodedRefreshToken = java.net.URLEncoder.encode(refreshToken, java.nio.charset.StandardCharsets.UTF_8);
+            
+            System.out.println("DEBUG: Generated JWT tokens for user: " + userEmail);
+            
+            // Redirect to oauth-success page with tokens
+            String redirectUrl = "http://localhost:4200/oauth-success?accessToken=" + encodedAccessToken + 
+                                "&refreshToken=" + encodedRefreshToken + "&provider=" + provider;
+            System.out.println("DEBUG: Redirecting to oauth-success");
+            return new RedirectView(redirectUrl);
         } catch (Exception ex) {
             System.err.println("DEBUG: OAuth callback failed: " + ex.getMessage());
             ex.printStackTrace();
-            return new RedirectView("http://localhost:4200/profile/connected-accounts?status=error&message=" + ex.getMessage());
+            String errorMessage = java.net.URLEncoder.encode(ex.getMessage(), java.nio.charset.StandardCharsets.UTF_8);
+            return new RedirectView("http://localhost:4200/login?error=" + errorMessage);
         }
     }
 

@@ -129,6 +129,20 @@ public class AuthService {
         });
     }
 
+    @Transactional
+    public TokenResponse loginWithOAuth(String email) {
+        UserAccount user = users.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found after OAuth"));
+        
+        user.registerSuccessfulLogin();
+        users.save(user);
+        securityEventService.logEvent(user.getId(), email, SecurityEventType.LOGIN_SUCCESS, 
+            true, null, null, "OAuth login");
+        auditService.record(user.getId(), "OAUTH_LOGIN_SUCCESS", "User", user.getId().toString(), Map.of());
+        
+        return issueTokens(user, UUID.randomUUID());
+    }
+
     public TokenResponse issueTokens(UserAccount user, UUID familyId) {
         String access = jwtService.createAccessToken(
                 user.getId(), user.getEmail(), user.getRole(),

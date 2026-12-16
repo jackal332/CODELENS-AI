@@ -1,110 +1,158 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
-import { AuthService } from '../../../core/services/auth.service';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-accept-invitation',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule],
-  template: `
-    <div class="page">
-      <mat-card>
-        <h1>Join {{ org }}</h1>
-        @if (error) {
-          <p class="error">{{ error }}</p>
-          <a routerLink="/login">Go to login</a>
-        } @else {
-          <p class="muted">Invitation for {{ email }} as {{ role }}.</p>
-          <form [formGroup]="form" (ngSubmit)="submit()">
-            <mat-form-field appearance="outline" class="full">
-              <mat-label>Display name</mat-label>
-              <input matInput formControlName="displayName" />
-            </mat-form-field>
-            <mat-form-field appearance="outline" class="full">
-              <mat-label>Password</mat-label>
-              <input matInput type="password" formControlName="password" />
-            </mat-form-field>
-            <button mat-flat-button color="primary" type="submit" [disabled]="loading">Accept invitation</button>
-          </form>
-        }
-      </mat-card>
-    </div>
-  `,
-  styles: [
-    `
-      .page {
-        min-height: 100vh;
-        display: grid;
-        place-items: center;
-        background: #07140f;
-        padding: 1rem;
-      }
-      mat-card {
-        width: min(420px, 100%);
-        padding: 1.5rem;
-        display: grid;
-        gap: 0.7rem;
-      }
-      .full {
-        width: 100%;
-      }
-      .error {
-        color: #991b1b;
-      }
-      .muted {
-        color: var(--cl-muted);
-      }
-    `,
-  ],
+  imports: [CommonModule, ReactiveFormsModule],
+  templateUrl: './accept-invitation.component.html',
+  styleUrls: ['./accept-invitation.component.css'],
+  providers: [AuthService]
 })
 export class AcceptInvitationComponent implements OnInit {
-  private readonly fb = inject(FormBuilder);
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
-  private readonly auth = inject(AuthService);
-  token = '';
-  email = '';
-  role = '';
-  org = 'CodeLens AI';
-  error = '';
-  loading = false;
-  readonly form = this.fb.nonNullable.group({
-    displayName: ['', Validators.required],
-    password: ['', [Validators.required, Validators.minLength(10)]],
-  });
+  acceptForm: FormGroup;
+  isLoading = false;
+  errorMessage = '';
+  invitationToken = '';
+  invitationData: any = null;
+  activeTab: 'oauth' | 'email' = 'oauth';
+
+  private formBuilder = inject(FormBuilder);
+  private authService = inject(AuthService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+
+  constructor() {
+    this.acceptForm = this.formBuilder.group({
+      displayName: ['', [Validators.required, Validators.minLength(2)]],
+      password: ['', [Validators.required, Validators.minLength(8)]],
+      confirmPassword: ['', [Validators.required]]
+    }, { validators: this.passwordMatchValidator });
+  }
 
   ngOnInit(): void {
-    this.token = this.route.snapshot.paramMap.get('token') || '';
-    this.auth.peekInvitation(this.token).subscribe({
-      next: (inv) => {
-        this.email = inv.email;
-        this.role = inv.role;
-        this.org = inv.organization;
+    // Get invitation token from URL
+    this.invitationToken = this.route.snapshot.paramMap.get('token') || '';
+
+    if (!this.invitationToken) {
+      this.errorMessage = 'Invalid invitation link';
+      return;
+    }
+
+    // Fetch invitation details
+    this.loadInvitationDetails();
+  }
+
+  /**
+   * Load invitation details to show team/workspace info
+   */
+  loadInvitationDetails(): void {
+    this.authService.getInvitationDetails(this.invitationToken).subscribe({
+      next: (data: any) => {
+        this.invitationData = data;
       },
-      error: (err) => {
-        this.error = err?.error?.error || 'This invitation is invalid, expired, or revoked.';
-      },
+      error: (error: any) => {
+        this.errorMessage = error.error?.message || 'Invalid or expired invitation';
+        console.error('Failed to load invitation:', error);
+      }
     });
   }
 
-  submit(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+  /**
+   * Validate that passwords match
+   */
+  passwordMatchValidator(group: FormGroup): { [key: string]: any } | null {
+    const password = group.get('password')?.value;
+    const confirmPassword = group.get('confirmPassword')?.value;
+    return password === confirmPassword ? null : { passwordMismatch: true };
+  }
+
+  /**
+   * Email/Password acceptance
+   */
+  onSubmit(): void {
+    if (this.acceptForm.invalid) {
       return;
     }
-    this.loading = true;
-    const { displayName, password } = this.form.getRawValue();
-    this.auth.acceptInvitation(this.token, displayName, password).subscribe({
-      next: () => void this.router.navigateByUrl('/dashboard'),
-      error: (err) => {
-        this.loading = false;
-        this.error = err?.error?.error || 'Could not accept the invitation.';
+
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    const { displayName, password } = this.acceptForm.value;
+
+    this.authService.acceptInvitation(this.invitationToken, displayName, password).subscribe({
+      next: () => {
+        this.isLoading = false;
+        // Store tokens and redirect
+        this.router.navigate(['/dashboard']);
       },
+      error: (error: any) => {
+        this.isLoading = false;
+        this.errorMessage = error.error?.message || 'Failed to accept invitation. Please try again.';
+        console.error('Accept invitation error:', error);
+      }
     });
+  }
+
+  /**
+   * OAuth invitation acceptance flows
+   */
+  acceptWithGithub(): void {
+    this.acceptWithOAuth('github');
+  }
+
+  acceptWithGitlab(): void {
+    this.acceptWithOAuth('gitlab');
+  }
+
+  acceptWithGoogle(): void {
+    this.acceptWithOAuth('google');
+  }
+
+  /**
+   * Generic OAuth acceptance flow
+   */
+  private acceptWithOAuth(provider: string): void {
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    this.authService.getOAuthLoginUrl(provider).subscribe({
+      next: (response) => {
+        // Store invitation token in session storage to retrieve after OAuth callback
+        sessionStorage.setItem('invitationToken', this.invitationToken);
+        window.location.href = response.redirectUrl;
+      },
+      error: (error) => {
+        this.isLoading = false;
+        this.errorMessage = `Failed to initiate ${provider} signup. Please try again.`;
+        console.error(`${provider} OAuth error:`, error);
+      }
+    });
+  }
+
+  /**
+   * Check if a form field is invalid and touched
+   */
+  isFieldInvalid(fieldName: string): boolean {
+    const field = this.acceptForm.get(fieldName);
+    return !!(field && field.invalid && (field.dirty || field.touched));
+  }
+
+  /**
+   * Check password mismatch
+   */
+  passwordsMismatch(): boolean {
+    return !!(this.acceptForm.errors?.['passwordMismatch'] && 
+              (this.acceptForm.get('confirmPassword')?.dirty || this.acceptForm.get('confirmPassword')?.touched));
+  }
+
+  /**
+   * Navigate to login
+   */
+  goToLogin(): void {
+    this.router.navigate(['/login']);
   }
 }

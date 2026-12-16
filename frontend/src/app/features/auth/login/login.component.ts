@@ -50,16 +50,27 @@ export class LoginComponent implements OnInit {
 
     this.authService.login(email, password).subscribe({
       next: (response) => {
+        console.log('✓ Login successful:', {
+          email: response.email,
+          role: response.role,
+          expiresIn: response.expiresIn
+        });
         this.isLoading = false;
         // Store tokens and redirect
         localStorage.setItem('access_token', response.accessToken);
         localStorage.setItem('refresh_token', response.refreshToken);
+        console.log('✓ Tokens stored in localStorage');
         this.router.navigate(['/dashboard']);
       },
       error: (error) => {
         this.isLoading = false;
-        this.errorMessage = error.error?.message || 'Login failed. Please try again.';
-        console.error('Login error:', error);
+        console.error('✗ Login failed:', {
+          status: error.status,
+          message: error.message,
+          errorResponse: error.error
+        });
+        this.errorMessage = error.error?.message || error.message || 'Login failed. Please try again.';
+        console.error('Full error object:', error);
       }
     });
   }

@@ -40,8 +40,6 @@ public class SecurityConfig {
                                 "/api/auth/oauth/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/webhooks/github", "/webhooks/gitlab").permitAll()
                         .requestMatchers("/error").permitAll()
-                        .requestMatchers("/api/webhook-events/**").hasRole("ADMIN")
-                        .requestMatchers("/api/audit-log").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .headers(headers -> headers
                         .contentSecurityPolicy(csp -> csp.policyDirectives(

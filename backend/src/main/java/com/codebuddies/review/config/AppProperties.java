@@ -360,7 +360,7 @@ public class AppProperties {
         }
 
         public static class Smtp {
-            private boolean enabled;
+            private boolean enabled = true;
             private String host;
             private int port;
             private String username;

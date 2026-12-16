@@ -1,11 +1,14 @@
 package com.codebuddies.review.auth;
 
 import com.codebuddies.review.config.AppProperties;
+import com.codebuddies.review.domain.Role;
 import com.codebuddies.review.domain.UserAccount;
+import com.codebuddies.review.domain.UserStatus;
 import com.codebuddies.review.repo.UserAccountRepository;
 import com.codebuddies.review.security.AesGcmEncryptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -32,38 +35,72 @@ public class GitlabOAuthService {
     }
 
     public String loginRedirectUrl(String state) {
-        if (properties.getGitlab().getClientId() == null || properties.getGitlab().getClientId().isBlank()) {
+        String clientId = properties.getGitlab().getClientId();
+        System.out.println("DEBUG: GitLab OAuth check - clientId: '" + clientId + "'");
+        
+        if (clientId == null || clientId.isBlank()) {
+            System.out.println("DEBUG: GitLab OAuth NOT configured. App properties: " + properties.getGitlab());
             throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "GitLab OAuth is not configured");
         }
+        
+        System.out.println("DEBUG: GitLab OAuth configured with clientId: " + clientId.substring(0, Math.min(10, clientId.length())) + "...");
+        
         return UriComponentsBuilder.fromUriString("https://gitlab.com/oauth/authorize")
-                .queryParam("client_id", properties.getGitlab().getClientId())
+                .queryParam("client_id", clientId)
                 .queryParam("redirect_uri", properties.getGitlab().getOauthRedirect())
                 .queryParam("response_type", "code")
                 .queryParam("scope", "read_user")
-                .queryParam("state", URLEncoder.encode(state, StandardCharsets.UTF_8))
-                .build(true)
+                .queryParam("state", state)
+                .encode()  // Properly encode all parameters
                 .toUriString();
     }
 
-    public void handleCallback(String code, String state, String ipAddress) {
+    @Transactional
+    public UserAccount handleCallback(String code, String state, String ipAddress) {
         // Exchange code for access token
         TokenResponse tokenResponse = exchangeCodeForToken(code);
+        
+        System.out.println("DEBUG [GitLab]: OAuth callback - state=" + state);
         
         // Get GitLab user info
         Map<String, Object> userInfo = fetchUserInfo(tokenResponse.accessToken());
         String gitlabLogin = (String) userInfo.get("username");
+        String gitlabEmail = (String) userInfo.get("email");
         String avatarUrl = (String) userInfo.get("avatar_url");
+        String name = (String) userInfo.get("name");
         
-        // Parse state to get user ID
-        UUID userId = parseState(state);
+        System.out.println("DEBUG [GitLab]: User email from GitLab=" + gitlabEmail + ", login=" + gitlabLogin);
         
-        UserAccount user = userRepo.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        // Simple logic: check if user exists, if not create them
+        UserAccount user = userRepo.findByEmailIgnoreCase(gitlabEmail).orElse(null);
         
-        user.setGithubProviderId(gitlabLogin);  // Store GitLab login as provider ID
+        if (user == null) {
+            // CREATE new user for OAuth - register as TEAM_LEAD
+            String displayName = name != null ? name : gitlabLogin;
+            user = UserAccount.create(gitlabEmail, null, displayName, Role.TEAM_LEAD, null);
+            System.out.println("DEBUG [GitLab]: Creating new user as TEAM_LEAD - email=" + gitlabEmail + ", id=" + user.getId());
+        } else {
+            System.out.println("DEBUG [GitLab]: User already exists - email=" + gitlabEmail + ", id=" + user.getId());
+        }
+        
+        // Update OAuth provider info
+        user.setGithubProviderId(gitlabLogin);
         user.setGithubAccessToken(encryptor.encrypt(tokenResponse.accessToken()));
         user.setGithubAvatarUrl(avatarUrl);
-        userRepo.save(user);
+        
+        System.out.println("DEBUG [GitLab]: Saving user to database");
+        UserAccount savedUser = userRepo.save(user);
+        System.out.println("DEBUG [GitLab]: User saved successfully - id=" + savedUser.getId() + ", email=" + savedUser.getEmail());
+        
+        // Verify user was actually saved by querying
+        UserAccount verifyUser = userRepo.findByEmailIgnoreCase(gitlabEmail).orElse(null);
+        if (verifyUser == null) {
+            System.err.println("ERROR [GitLab]: User not found after save! Email=" + gitlabEmail);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to save user to database");
+        }
+        System.out.println("DEBUG [GitLab]: User verified in database - id=" + verifyUser.getId() + ", role=" + verifyUser.getRole());
+        
+        return verifyUser;  // Return the verified user object
     }
 
     private TokenResponse exchangeCodeForToken(String code) {
@@ -99,7 +136,7 @@ public class GitlabOAuthService {
         try {
             return restClient.get()
                     .uri("https://gitlab.com/api/v4/user")
-                    .header("PRIVATE-TOKEN", accessToken)
+                    .header("Authorization", "Bearer " + accessToken)
                     .retrieve()
                     .body(Map.class);
         } catch (Exception ex) {

@@ -31,6 +31,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'oauth-success',
+    loadComponent: () =>
+      import('./features/auth/oauth-success/oauth-success.component').then(
+        (m) => m.OAuthSuccessComponent
+      ),
+  },
+  {
     path: 'forgot-password',
     loadComponent: () =>
       import('./features/auth/forgot-password/forgot-password.component').then(
@@ -252,6 +259,13 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./features/profile/profile-overview/profile-overview.component').then(
                 (m) => m.ProfileOverviewComponent
+              ),
+          },
+          {
+            path: 'connected-accounts',
+            loadComponent: () =>
+              import('./features/profile/profile-connected-accounts/profile-connected-accounts.component').then(
+                (m) => m.ProfileConnectedAccountsComponent
               ),
           },
           {

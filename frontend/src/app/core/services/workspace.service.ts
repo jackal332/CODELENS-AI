@@ -205,7 +205,7 @@ export class WorkspaceService {
   }
 
   unlinkGithub(): Observable<void> {
-    return this.http.delete<void>(`${this.api}/api/me/connected-accounts/github`);
+    return this.http.post<void>(`${this.api}/api/me/unlink-github`, {});
   }
 
   // ── Data & privacy ────────────────────────────────────────────────────────

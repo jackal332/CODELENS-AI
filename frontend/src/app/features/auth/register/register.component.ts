@@ -1,173 +1,134 @@
-import { Component, inject } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { AuthService } from '../../../core/services/auth.service';
+import { Component, OnInit, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    RouterLink,
-    MatCardModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatIconModule,
-  ],
-  template: `
-    <div class="page">
-      <mat-card>
-        <a routerLink="/" class="back">← CodeLens AI</a>
-        <h1>Create a workspace</h1>
-        <p class="muted">First user becomes the organization admin. Password must be at least 10 characters.</p>
-        @if (error) {
-          <p class="error" role="alert">{{ error }}</p>
-        }
-        <form [formGroup]="form" (ngSubmit)="submit()">
-          <mat-form-field appearance="outline" class="full">
-            <mat-label>Organization</mat-label>
-            <input matInput formControlName="organizationName" />
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="full">
-            <mat-label>Your name</mat-label>
-            <input matInput formControlName="displayName" />
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="full">
-            <mat-label>Work email</mat-label>
-            <input matInput type="email" formControlName="email" />
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="full">
-            <mat-label>Password</mat-label>
-            <input matInput [type]="showPassword ? 'text' : 'password'" formControlName="password" />
-            <button mat-icon-button matSuffix type="button" (click)="togglePasswordVisibility()" [attr.aria-label]="'Toggle password visibility'">
-              <mat-icon>{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
-            </button>
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="full">
-            <mat-label>Confirm password</mat-label>
-            <input matInput [type]="showConfirmPassword ? 'text' : 'password'" formControlName="confirmPassword" />
-            <button mat-icon-button matSuffix type="button" (click)="toggleConfirmPasswordVisibility()" [attr.aria-label]="'Toggle confirm password visibility'">
-              <mat-icon>{{ showConfirmPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
-            </button>
-          </mat-form-field>
-          @if (form.get('confirmPassword')?.touched && form.hasError('passwordMismatch')) {
-            <p class="error-small">Passwords do not match</p>
-          }
-          <button mat-flat-button color="primary" class="full" type="submit" [disabled]="loading">
-            {{ loading ? 'Creating…' : 'Create workspace' }}
-          </button>
-        </form>
-        <p class="switch">Already have an account? <a routerLink="/login">Log in</a></p>
-      </mat-card>
-    </div>
-  `,
-  styles: [
-    `
-      .page {
-        min-height: 100vh;
-        display: grid;
-        place-items: center;
-        padding: 1.5rem;
-        background: #07140f;
-      }
-      mat-card {
-        width: min(440px, 100%);
-        padding: 1.6rem;
-        display: grid;
-        gap: 0.7rem;
-      }
-      h1 {
-        margin: 0;
-        font-family: var(--cl-display);
-      }
-      .full {
-        width: 100%;
-      }
-      .muted,
-      .switch {
-        color: var(--cl-muted);
-        margin: 0;
-      }
-      .error {
-        color: #991b1b;
-        background: #fef2f2;
-        padding: 0.6rem 0.75rem;
-        border-radius: 8px;
-      }
-      .error-small {
-        color: #991b1b;
-        font-size: 0.75rem;
-        margin: -0.5rem 0 0.5rem 0;
-      }
-      .back {
-        font-size: 0.85rem;
-      }
-      mat-form-field {
-        position: relative;
-      }
-      button[matSuffix] {
-        margin-right: -0.5rem;
-      }
-    `,
-  ],
+  imports: [CommonModule, ReactiveFormsModule],
+  templateUrl: './register.component.html',
+  styleUrls: ['./register.component.css'],
+  providers: [AuthService]
 })
-export class RegisterComponent {
-  private readonly fb = inject(FormBuilder);
-  private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
-  loading = false;
-  error = '';
-  showPassword = false;
-  showConfirmPassword = false;
+export class RegisterComponent implements OnInit {
+  registerForm: FormGroup;
+  isLoading = false;
+  errorMessage = '';
+  activeTab: 'signup' | 'oauth' = 'signup';
 
-  readonly form = this.fb.nonNullable.group(
-    {
-      organizationName: ['', Validators.required],
-      displayName: ['', Validators.required],
+  private formBuilder = inject(FormBuilder);
+  private authService = inject(AuthService);
+  private router = inject(Router);
+
+  constructor() {
+    this.registerForm = this.formBuilder.group({
+      organizationName: ['', [Validators.required, Validators.minLength(3)]],
+      displayName: ['', [Validators.required, Validators.minLength(2)]],
       email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(10)]],
-      confirmPassword: ['', [Validators.required, Validators.minLength(10)]],
-    },
-    { validators: this.passwordMatchValidator }
-  );
+      password: ['', [Validators.required, Validators.minLength(8)]],
+      confirmPassword: ['', [Validators.required]]
+    }, { validators: this.passwordMatchValidator });
+  }
 
-  passwordMatchValidator(group: any): { [key: string]: boolean } | null {
+  ngOnInit(): void {
+    if (this.authService.isAuthenticated()) {
+      this.router.navigate(['/dashboard']);
+    }
+  }
+
+  /**
+   * Validate that passwords match
+   */
+  passwordMatchValidator(group: FormGroup): { [key: string]: any } | null {
     const password = group.get('password')?.value;
     const confirmPassword = group.get('confirmPassword')?.value;
     return password === confirmPassword ? null : { passwordMismatch: true };
   }
 
-  togglePasswordVisibility(): void {
-    this.showPassword = !this.showPassword;
-  }
-
-  toggleConfirmPasswordVisibility(): void {
-    this.showConfirmPassword = !this.showConfirmPassword;
-  }
-
-  submit(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+  /**
+   * Email/Password registration
+   */
+  onSubmit(): void {
+    if (this.registerForm.invalid) {
       return;
     }
-    this.loading = true;
-    this.error = '';
-    const { confirmPassword, ...registerData } = this.form.getRawValue();
-    this.auth.register(registerData).subscribe({
+
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    const { organizationName, displayName, email, password } = this.registerForm.value;
+
+    this.authService.register(organizationName, displayName, email, password).subscribe({
       next: () => {
-        // Redirect to the dashboard redirect component which will route based on role
-        void this.router.navigateByUrl('/dashboard');
+        this.isLoading = false;
+        // Store tokens and redirect
+        this.router.navigate(['/dashboard']);
       },
-      error: (err) => {
-        this.loading = false;
-        this.error = err?.error?.error || err?.error?.message || 'Could not create the workspace.';
-      },
+      error: (error) => {
+        this.isLoading = false;
+        this.errorMessage = error.error?.message || 'Registration failed. Please try again.';
+        console.error('Registration error:', error);
+      }
     });
+  }
+
+  /**
+   * OAuth registration flows
+   */
+  registerWithGithub(): void {
+    this.initiateOAuthSignup('github');
+  }
+
+  registerWithGitlab(): void {
+    this.initiateOAuthSignup('gitlab');
+  }
+
+  registerWithGoogle(): void {
+    this.initiateOAuthSignup('google');
+  }
+
+  /**
+   * Generic OAuth signup flow
+   */
+  private initiateOAuthSignup(provider: string): void {
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    // Use the standard OAuth login endpoint - it handles signup automatically
+    this.authService.getOAuthLoginUrl(provider).subscribe({
+      next: (response) => {
+        window.location.href = response.redirectUrl;
+      },
+      error: (error) => {
+        this.isLoading = false;
+        this.errorMessage = `Failed to initiate ${provider} signup. Please try again.`;
+        console.error(`${provider} OAuth error:`, error);
+      }
+    });
+  }
+
+  /**
+   * Check if a form field is invalid and touched
+   */
+  isFieldInvalid(fieldName: string): boolean {
+    const field = this.registerForm.get(fieldName);
+    return !!(field && field.invalid && (field.dirty || field.touched));
+  }
+
+  /**
+   * Check password mismatch
+   */
+  passwordsMismatch(): boolean {
+    return !!(this.registerForm.errors?.['passwordMismatch'] && 
+              (this.registerForm.get('confirmPassword')?.dirty || this.registerForm.get('confirmPassword')?.touched));
+  }
+
+  /**
+   * Navigate to login
+   */
+  goToLogin(): void {
+    this.router.navigate(['/login']);
   }
 }

@@ -26,7 +26,12 @@ export class AuthService {
   private lockoutInterval: ReturnType<typeof setInterval> | null = null;
 
   getAccessToken(): string | null {
-    return this.accessToken;
+    // Check in-memory token first
+    if (this.accessToken) {
+      return this.accessToken;
+    }
+    // Fall back to localStorage (for OAuth login persistence)
+    return localStorage.getItem('access_token');
   }
 
   register(payload: {

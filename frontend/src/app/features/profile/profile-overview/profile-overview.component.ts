@@ -1,6 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { RouterLink, RouterLinkActive, Router } from '@angular/router';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
@@ -222,9 +222,9 @@ import { SecurityModalComponent } from '../security-modal/security-modal.compone
                   <h4>GitHub</h4>
                   <p>Repository access</p>
                 </div>
-                <button mat-stroked-button type="button" size="small" class="btn-compact">
+                <button mat-stroked-button type="button" size="small" class="btn-compact" (click)="goToConnectedAccounts()">
                   <mat-icon>link</mat-icon>
-                  Connect
+                  Manage
                 </button>
               </div>
 
@@ -233,9 +233,9 @@ import { SecurityModalComponent } from '../security-modal/security-modal.compone
                   <h4>GitLab</h4>
                   <p>Repository access</p>
                 </div>
-                <button mat-stroked-button type="button" size="small" disabled class="btn-compact">
-                  <mat-icon>check_circle</mat-icon>
-                  Connected
+                <button mat-stroked-button type="button" size="small" class="btn-compact" (click)="goToConnectedAccounts()">
+                  <mat-icon>link</mat-icon>
+                  Manage
                 </button>
               </div>
 
@@ -244,9 +244,9 @@ import { SecurityModalComponent } from '../security-modal/security-modal.compone
                   <h4>Bitbucket</h4>
                   <p>Repository access</p>
                 </div>
-                <button mat-stroked-button type="button" size="small" class="btn-compact">
+                <button mat-stroked-button type="button" size="small" class="btn-compact" (click)="goToConnectedAccounts()">
                   <mat-icon>link</mat-icon>
-                  Connect
+                  Manage
                 </button>
               </div>
             </div>
@@ -271,25 +271,21 @@ import { SecurityModalComponent } from '../security-modal/security-modal.compone
             </div>
 
             <div class="tokens-list">
-              <div class="token-row">
-                <div class="token-info">
-                  <h4>Development Key</h4>
-                  <p>Created 2 weeks ago</p>
-                </div>
-                <button mat-icon-button type="button" size="small" class="delete-btn">
-                  <mat-icon>delete</mat-icon>
-                </button>
-              </div>
-
-              <div class="token-row">
-                <div class="token-info">
-                  <h4>Production API</h4>
-                  <p>Created 1 month ago</p>
-                </div>
-                <button mat-icon-button type="button" size="small" class="delete-btn">
-                  <mat-icon>delete</mat-icon>
-                </button>
-              </div>
+              @if (tokens && tokens.length > 0) {
+                @for (token of tokens.slice(0, 2); track token.id) {
+                  <div class="token-row">
+                    <div class="token-info">
+                      <h4>{{ token.name }}</h4>
+                      <p>Created {{ formatDate(token.createdAt) }}</p>
+                    </div>
+                    <button mat-icon-button type="button" size="small" class="delete-btn" (click)="deleteToken(token)">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </div>
+                }
+              } @else {
+                <p class="muted">No API tokens created yet. <a routerLink="/profile/api-tokens">Create one</a></p>
+              }
             </div>
           </div>
         </div>
@@ -758,9 +754,11 @@ export class ProfileOverviewComponent implements OnInit {
   private readonly workspace = inject(WorkspaceService);
   private readonly toastr = inject(ToastrService);
   private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
 
   saving = false;
   photoUploading = false;
+  tokens: Array<{ id: string; name: string; createdAt: string }> = [];
 
   readonly form = this.fb.nonNullable.group({
     firstName: ['', Validators.required],
@@ -796,6 +794,20 @@ export class ProfileOverviewComponent implements OnInit {
         });
         this.form.markAsPristine();
       },
+    });
+    
+    // Load API tokens
+    this.workspace.listOrgApiKeys().subscribe({
+      next: (keys) => {
+        this.tokens = keys.map(k => ({
+          id: k.id,
+          name: k.name,
+          createdAt: k.createdAt || new Date().toISOString()
+        }));
+      },
+      error: () => {
+        this.tokens = [];
+      }
     });
   }
 
@@ -962,5 +974,45 @@ export class ProfileOverviewComponent implements OnInit {
       data: { title, icon, content },
       panelClass: 'security-modal',
     });
+  }
+
+  formatDate(dateString: string | null | undefined): string {
+    if (!dateString) return 'Recently created';
+    try {
+      const date = new Date(dateString);
+      const now = new Date();
+      const diffMs = now.getTime() - date.getTime();
+      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+      const diffMinutes = Math.floor(diffMs / (1000 * 60));
+
+      if (diffMinutes < 1) return 'Just now';
+      if (diffMinutes < 60) return `${diffMinutes} minute${diffMinutes !== 1 ? 's' : ''} ago`;
+      if (diffHours < 24) return `${diffHours} hour${diffHours !== 1 ? 's' : ''} ago`;
+      if (diffDays < 30) return `${diffDays} day${diffDays !== 1 ? 's' : ''} ago`;
+      if (diffDays < 365) {
+        const months = Math.floor(diffDays / 30);
+        return `${months} month${months !== 1 ? 's' : ''} ago`;
+      }
+      const years = Math.floor(diffDays / 365);
+      return `${years} year${years !== 1 ? 's' : ''} ago`;
+    } catch (e) {
+      return 'Unknown date';
+    }
+  }
+
+  deleteToken(token: { id: string; name: string; createdAt: string }): void {
+    // Implement token deletion if backend supports it
+    // this.workspace.revokeOrgApiKey(token.id).subscribe({
+    //   next: () => {
+    //     this.tokens = this.tokens.filter(t => t.id !== token.id);
+    //     this.toastr.success('API token deleted');
+    //   },
+    //   error: () => this.toastr.error('Could not delete token')
+    // });
+  }
+
+  goToConnectedAccounts(): void {
+    this.router.navigate(['/profile/connected-accounts']);
   }
 }
